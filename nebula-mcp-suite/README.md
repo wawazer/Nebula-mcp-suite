@@ -1,0 +1,237 @@
+<div align="center">
+
+<img src="./assets/banner.svg" alt="Nebula MCP Suite" width="860" />
+
+# Nebula MCP Suite
+
+**39 MCP server terkurasi, 7 bundle terarah, dan 2 skill agent untuk Google Antigravity — lengkap dengan CLI installer zero-dependency.**
+
+Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supaya RAM dan context window AI tetap ringan.
+
+**Bahasa Indonesia** · [English](README.en.md)
+
+[![Version](https://img.shields.io/badge/version-1.0.0-7C3AED?style=flat-square)](package.json)
+[![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
+[![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
+[![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#struktur-repository)
+[![Node.js >= 20](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen?style=flat-square)](package.json)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)](package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-FBBC05?style=flat-square)](LICENSE)
+
+[Quick Start](#quick-start) · [Bundles & Katalog](#bundles--katalog) · [CLI Reference](#cli-reference) · [Lokasi Config](#lokasi-config-mcp) · [Plugin & Skills](#plugin--skills-rekomendasi) · [Struktur Repo](#struktur-repository) · [Keamanan](SECURITY.md)
+
+</div>
+
+---
+
+> **Pasang secara strategis:** Setiap MCP server yang aktif akan mendaftarkan skema tool-nya ke agent di awal sesi. Terlalu banyak MCP sekaligus bikin penggunaan RAM dan token baseline membengkak. Pilih **1 bundle (3–7 server)** atau beberapa server spesifik sesuai kerjaanmu sekarang.
+
+> **Keamanan:** [`mcp_config.example.json`](./mcp_config.example.json) di repo ini **100% bersih dari API key, token, maupun path pribadi**. Jangan pernah commit `mcp_config.json` asli milikmu ke GitHub. Lihat [`SECURITY.md`](./SECURITY.md).
+
+## Overview
+
+**Nebula MCP Suite** adalah katalog kurasi **39 MCP Server**, **7 Bundles**, **2 Skill bawaan (`/nebula-motion` & `/nebula-image-first-ui`)**, dan **31+ Plugin/Skill** yang dipakai sehari-hari di **Google Antigravity** (kompatibel juga untuk Claude Code, Cursor, Codex, dan MCP client standar lainnya).
+
+Nebula menyediakan:
+
+- **Katalog terstruktur (`CATALOG.md` & `catalog.json`)** — penjelasan fungsi tiap MCP dalam Bahasa Indonesia biar pemula langsung paham kegunaannya.
+- **7 Curated Bundles (`bundles.json`)** — paket siap pakai per kebutuhan (*ngoding, desain UI/Figma, 3D, konten video, motion graphic viral, debugging web, dan database*).
+- **2 Skill bawaan:**
+  - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
+  - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
+- **CLI Installer (`bin/cli.js`, command `nebula`)** — cari, cek lingkungan (`doctor`), install MCP per nama/bundle ke `mcp_config.json` (backup otomatis `.bak`), serta install skill via `install-skill`.
+
+Contoh alur kerja setelah MCP & Skill terpasang:
+
+- *"Baca desain Figma ini dan ubah ke komponen React + cek kontras warnanya"* → memakai `figma`, `21st`, dan `antislop`
+- *"Bikin UI dashboard dulu dalam bentuk gambar target lalu implementasi 1:1 dan cek screenshot"* → memakai `/nebula-image-first-ui` + `playwright` + `antislop`
+- *"Bikin video animasi motion graphic 9:16 pakai `/nebula-motion` dengan caption dinamis dan infografis bento"* → memakai skill `nebula-motion` + bundle `motion-video` (`ffmpeg-studio`, `lottie-creator`, `mcp-motion`) + `remotion-dev/skills`
+- *"Bikin karakter + klip video dari Google Flow lalu gabung jadi 1 film"* → memakai `flow`
+- *"Cek memory leak dan Lighthouse score halaman lokal ini"* → memakai `chrome-devtools` dan `playwright`
+- *"Eksplorasi skema SQLite lokal lalu commit perubahan ke GitHub"* → memakai `sqlite`, `git`, dan `github`
+
+## Quick Start
+
+Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal).
+
+> **Ganti `YOUR_GITHUB_USERNAME`** dengan username GitHub-mu setelah repo ini di-push. Untuk pemakaian lokal, cukup jalankan `node bin/cli.js`.
+
+```bash
+# Opsi A: Jalankan lokal setelah clone
+git clone https://github.com/YOUR_GITHUB_USERNAME/nebula-mcp-suite.git
+cd nebula-mcp-suite
+node bin/cli.js doctor
+node bin/cli.js install --bundle core-dev
+
+# Opsi B: Langsung lewat npx dari GitHub (setelah repo di-push)
+npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite bundles
+npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite search figma
+npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite install --bundle core-dev --dry-run
+```
+
+Setelah menjalankan `install`:
+
+1. Jika CLI menampilkan daftar placeholder (misalnya `<YOUR_GITHUB_PAT>` atau `<PATH_TO_ALLOWED_WORKSPACE_DIR>`), buka `mcp_config.json` dan isi nilai milikmu sendiri.
+2. Restart Antigravity atau reload server dari **Additional Options (...) → MCP Servers / Customizations**.
+
+## Bundles & Katalog
+
+### Curated Bundles
+
+Bundle berisi 3–7 server pilihan agar kamu langsung produktif tanpa bikin agent keberatan:
+
+| Bundle | Server | Fokus & Isi |
+| --- | :---: | --- |
+| `core-dev` | 7 | Esensial ngoding harian: `git`, `github`, `filesystem`, `context7`, `fetch`, `memory`, `sequential-thinking` |
+| `design-ui` | 5 | Desainer & frontend: `figma`, `cursor-talk-to-figma`, `21st`, `antislop`, `playwright` |
+| `3d-creative` | 3 | Kreator 3D & WebGL: `blender`, `3dsmax`, `threejs` |
+| `content-video` | 5 | Video AI & dokumen: `flow`, `youtube-transcript`, `docx`, `excel`, `fetch` |
+| `motion-video` | 7 | Video animasi & motion graphic tanpa After Effects: `ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright` |
+| `web-debug` | 5 | Testing, audit, & riset web: `playwright`, `chrome-devtools`, `browser-mcp`, `fetch`, `duckduckgo` |
+| `data-db` | 5 | Database & spreadsheet: `sqlite`, `dbhub`, `excel`, `filesystem`, `time` |
+
+### Motion Graphics & Video Animasi
+
+Khusus buat bikin video **kinetic typography, dynamic captions (TikTok/Reels/Shorts), bento-grid infographic, dan explainer 2D/3D** langsung dari Antigravity tanpa After Effects/CapCut:
+
+```bash
+# 1. Pasang bundle MCP animasi & editing video
+node bin/cli.js install --bundle motion-video
+
+# 2. Pasang skill /nebula-motion ke global skills (~/.gemini/config/skills)
+node bin/cli.js install-skill nebula-motion
+# (Atau per proyek ke .agents/skills dengan --skills-dir .agents/skills)
+
+# 3. Opsional untuk video animasi React (Remotion):
+npx skills add remotion-dev/skills
+
+# 4. Alternatif explainer HTML/GSAP/Three.js + export MP4 (plugin Antigravity):
+# Pasang `bang-motion` (https://github.com/bangtutorial/bang-motion)
+```
+
+#### Contoh Prompt Siap Pakai (Tinggal Copas)
+
+- **Video Reels / TikTok Kinetic Typography & Bento Infographic (`9:16`):**
+  > *"Pakai `/nebula-motion` (atau `bang-motion`), bikin video vertikal `1080x1920` durasi 20 detik membahas 3 tips AI coding: scene pembuka kinetic typography, bento-grid infographic dengan angka animasi, safe-zone caption TikTok, lalu export MP4 `H.264 + yuv420p`."*
+- **Auto-Caption & Rapikan Klip Video (`ffmpeg-studio` + `ffmpeg`):**
+  > *"Potong bagian diam di `raw.mp4`, format jadi vertikal `9:16` buat TikTok/Reels, kasih auto-caption dinamis per kata, lalu export siap upload."*
+- **Figma ke Kode + Cek Aksesibilitas (`figma` + `21st` + `antislop` + `ui-ux-designer`):**
+  > *"Baca frame Figma ini, buat komponen React-nya, pastikan kontras teks lolos WCAG AA, lalu verifikasi tampilannya lewat Playwright."*
+
+### Kategori MCP (`39` Server)
+
+| Kategori | Jumlah | Contoh Server |
+| --- | :---: | --- |
+| `design-ui` — Desain, UI/UX & Frontend | 5 | `21st`, `figma`, `cursor-talk-to-figma`, `figcraft`, `antislop` |
+| `3d-game` — 3D, Animasi & Game | 7 | `blender`, `3dsmax`, `threejs`, `manim`, `mcp-motion`, `lottie-creator`, `lottiefiles` |
+| `content-docs` — Konten, Video & Dokumen | 6 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel` |
+| `browser-research` — Browser, Scraping & Riset | 9 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7` |
+| `dev-cloud` — Coding, Database, Cloud & Utilitas | 12 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker` |
+
+Lihat tabel lengkap penjelasan & cara install semua 39 server di **[CATALOG.md](./CATALOG.md)**, atau lihat template JSON mentahnya di **[mcp_config.example.json](./mcp_config.example.json)**.
+
+## CLI Reference
+
+Jalankan lewat `node bin/cli.js <command>` (atau `npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite <command>`):
+
+| Perintah | Fungsi | Opsi |
+| --- | --- | --- |
+| `list` | Tampilkan semua MCP server di katalog | `-c, --category <id>` |
+| `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | — |
+| `bundles` | Tampilkan semua paket bundle kurasi | — |
+| `skills` | Tampilkan daftar skill bawaan di repo ini | — |
+| `install [server...]` | Gabungkan MCP terpilih ke `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
+| `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--config <path>` |
+| `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
+
+### Contoh Pemakaian
+
+```bash
+# Cari MCP untuk 3D atau Figma
+node bin/cli.js search 3d
+node bin/cli.js list --category design-ui
+
+# Cek simulasi dulu tanpa mengubah file asli
+node bin/cli.js install --bundle design-ui --dry-run
+
+# Install beberapa server spesifik saja
+node bin/cli.js install context7 playwright sqlite
+
+# Targetkan file config kustom (misalnya Claude Desktop / Cursor)
+node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
+```
+
+> **Perilaku aman:** Secara default `install` **melewati (skip)** server yang sudah ada di `mcp_config.json` agar API key kamu tidak ketimpa. Pakai `--force` hanya jika ingin menimpa entry tertentu.
+
+## Lokasi Config MCP
+
+| Client / Scope | Lokasi Default |
+| --- | --- |
+| **Antigravity (Global — default CLI)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
+| **Override lewat ENV** | Set `NEBULA_MCP_CONFIG=/path/ke/mcp_config.json` |
+| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
+| **Cursor / Codex / VS Code** | Salin isi `mcpServers` ke pengaturan MCP masing-masing client |
+
+> Skill juga bisa diarahkan lewat `NEBULA_SKILLS_DIR`. Nama variabel lama `AG_MCP_CONFIG` / `AG_SKILLS_DIR` masih dibaca sebagai fallback.
+
+## Plugin & Skills Rekomendasi
+
+Selain MCP server, plugin berikut bisa langsung dicari dan dipasang lewat **Antigravity Marketplace**:
+
+- **Desain & Media:** `canva`, `meshy`, `ui-ux-pro-max`, `unslop`, `antislop`, `taste-skill`, `bang-motion`, `sprite-gen`, `figcraft`, `remotion-dev/skills` *(video animasi via React/Remotion: `npx skills add remotion-dev/skills`)*
+- **Coding & Workflow:** `vibe-coding-workflow`, `ponytail`, `modern-web-guidance-plugin`, `chrome-devtools-plugin`, `flutter`, `android-cli-plugin`, `zapier`
+- **Cloud, Backend & AI:** `vercel-plugin`, `supabase`, `firebase`, `cloudflare`, `cloudflare-security-audit`, `railway`, `gemini-api`, `google-antigravity-sdk`, `data-agent-kit-plugin`, `google_maps_platform`
+- **Riset & Sains *(opsional)*:** `scientific-literature`, `chemistry`, `genomics`, `structural-biology`, `science-overview`
+- **Community Skills & Accelerator Plugins:**
+  - `agy-fast` *([INK-Q/agy-fast](https://github.com/INK-Q/agy-fast))* — plugin akselerator lokal Antigravity (MIT) untuk memangkas jumlah turn LLM, latensi, dan kuota token via batch search/outline/edits/checks (`npx -y agy-fast install`)
+  - `uizze/uizze` *([uizze/uizze](https://github.com/uizze/uizze))* — skill UI/UX open-source gratis (`npx skills@latest add uizze/uizze`); server MCP host-nya berbayar, sedangkan skill dan bundled `/nebula-image-first-ui` berjalan gratis secara lokal
+  - `bang-motion` *([bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion))* — motion graphic web/GSAP/Three.js & explainer export MP4
+  - `remotion-dev/skills` *([remotion-dev/skills](https://github.com/remotion-dev/skills))* — skill resmi video animasi React
+  - `@rmyndharis/antigravity-skills` *([rmyndharis/antigravity-skills](https://github.com/rmyndharis/antigravity-skills))* — 307 skill coding, arsitektur, UI/UX, DevOps & database *(ambil seperlunya via CLI karena tidak menyertakan skill video/motion)*:
+    ```bash
+    npx @rmyndharis/antigravity-skills install --bundle core-dev --global
+    npx @rmyndharis/antigravity-skills install ui-ux-designer --global
+    npx @rmyndharis/antigravity-skills install tailwind-design-system --global
+    ```
+  - `prompt-optimizer` *(YannJY02)*, `browser-harness` *([browser-use/browser-harness](https://github.com/browser-use/browser-harness))*
+
+## Struktur Repository
+
+```text
+nebula-mcp-suite/
+├─ assets/
+│  ├─ banner.svg                      # Hero banner README
+│  └─ nebula-mark.svg                 # Logo / mark Nebula
+├─ bin/cli.js                         # CLI installer zero-dependency (`nebula`)
+├─ skills/nebula-motion/SKILL.md      # Skill workflow video animasi & motion graphics
+├─ skills/nebula-image-first-ui/SKILL.md # Skill workflow image-first UI (gratis lokal)
+├─ tests/cli.test.js                  # Test otomatis berbasis `node:test`
+├─ bundles.json                       # 7 paket kurasi MCP per kebutuhan
+├─ catalog.json                       # Indeks metadata 39 MCP server
+├─ CATALOG.md                         # Dokumentasi lengkap seluruh MCP server
+├─ mcp_config.example.json            # Single source of truth template config bersih
+├─ SECURITY.md                        # Panduan keamanan API key & token
+├─ package.json                       # Metadata & entrypoint CLI (`nebula`)
+├─ .gitignore                         # Proteksi agar file secret tidak pernah ter-commit
+├─ LICENSE                            # Lisensi MIT (dengan atribusi proyek asal)
+├─ README.md                          # Panduan utama (Bahasa Indonesia)
+└─ README.en.md                       # Panduan utama (English)
+```
+
+## Sebelum Publish
+
+Ganti placeholder berikut agar produk siap dirilis:
+
+1. `YOUR_GITHUB_USERNAME` di `package.json`, `README.md`, dan `README.en.md`.
+2. Nama pemegang hak cipta di `LICENSE` (baris `Nebula MCP Suite contributors`) bila perlu.
+3. Versi rilis di `package.json`, `catalog.json`, `bundles.json`, dan badge README.
+4. Opsional: ganti `assets/banner.svg` / `assets/nebula-mark.svg` dengan identitas visual final.
+5. Jalankan `npm test` sebelum push.
+
+## Kredit & Lisensi
+
+- **Nebula MCP Suite** adalah rebranding dan pengembangan dari proyek MIT **[AdhaRafi/antigravity-mcp-starter-pack](https://github.com/AdhaRafi/antigravity-mcp-starter-pack)**. Copyright notice asli tetap dipertahankan di [`LICENSE`](./LICENSE).
+- Template, dokumentasi, dan CLI di repository ini berlisensi **[MIT](./LICENSE)**.
+- Seluruh MCP server, plugin, dan skill pihak ketiga tetap mengikuti hak cipta dan lisensi pembuat aslinya.
+- *Disclaimer:* Ini adalah proyek komunitas/pribadi, bukan repository resmi Google maupun pihak asal.

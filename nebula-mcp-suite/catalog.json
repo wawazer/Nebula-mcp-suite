@@ -1,0 +1,364 @@
+{
+  "name": "Nebula MCP Suite",
+  "version": "1.0.0",
+  "categories": {
+    "design-ui": "Desain, UI/UX & Frontend",
+    "3d-game": "3D, Animasi & Game",
+    "content-docs": "Konten, Video & Dokumen",
+    "browser-research": "Browser, Scraping & Riset",
+    "dev-cloud": "Coding, Database, Cloud & Utilitas"
+  },
+  "servers": [
+    {
+      "id": "21st",
+      "category": "design-ui",
+      "transport": "http",
+      "needsKey": true,
+      "summary": "Cari komponen UI modern, tema, inspirasi desain, dan block video dari 21st.dev.",
+      "install": "Remote HTTP — isi API key 21st.dev pada header Authorization & x-api-key",
+      "tags": ["ui", "components", "frontend", "design", "react"]
+    },
+    {
+      "id": "figma",
+      "category": "design-ui",
+      "transport": "stdio",
+      "needsKey": true,
+      "summary": "Baca layout, token, warna, dan download aset gambar dari file Figma ke kode.",
+      "install": "npx -y figma-developer-mcp (butuh FIGMA_API_KEY)",
+      "tags": ["figma", "design", "ui", "frontend"]
+    },
+    {
+      "id": "cursor-talk-to-figma",
+      "category": "design-ui",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Buat dan edit frame, teks, auto-layout, serta komponen Figma dua arah dari AI.",
+      "install": "Clone https://github.com/grab/cursor-talk-to-figma-mcp",
+      "tags": ["figma", "design", "ui", "edit"]
+    },
+    {
+      "id": "figcraft",
+      "category": "design-ui",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Buat, lint, dan audit desain Figma serta sinkronisasi design token via FigCraft CLI.",
+      "install": "Pasang FigCraft CLI lokal lalu arahkan path figcraft-cli",
+      "tags": ["figma", "design-system", "tokens", "audit"]
+    },
+    {
+      "id": "antislop",
+      "category": "design-ui",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Cek kontras warna (WCAG) agar desain UI aksesibel dan tidak terlihat generik.",
+      "install": "Clone https://github.com/miqdadbadjuber/anti-slop",
+      "tags": ["contrast", "a11y", "ui", "wcag"]
+    },
+    {
+      "id": "blender",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Kontrol Blender via Python, inspeksi scene, import aset, hingga generate model 3D.",
+      "install": "pip install mcp-for-blender + aktifkan add-on di Blender",
+      "tags": ["3d", "blender", "modeling", "python"]
+    },
+    {
+      "id": "3dsmax",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Buat objek, modifier, material, keyframe, dan export scene di Autodesk 3ds Max.",
+      "install": "Clone https://github.com/BluntMan-420/MaxForge-MCP",
+      "tags": ["3d", "3dsmax", "modeling", "animation"]
+    },
+    {
+      "id": "threejs",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Inspeksi scene Three.js, shader, material, kamera, screenshot, dan konversi GLTF ke R3F.",
+      "install": "npx -y threejs-devtools-mcp",
+      "tags": ["3d", "webgl", "threejs", "r3f", "frontend"]
+    },
+    {
+      "id": "manim",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Render script Python Manim menjadi video animasi explainer 2D/3D dan diagram bergerak (.mp4).",
+      "install": "pip install manim mcp && clone https://github.com/abhiemj/manim-mcp-server",
+      "tags": ["animation", "manim", "video", "motion-graphics", "python", "explainer"]
+    },
+    {
+      "id": "mcp-motion",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Buat animasi edukasi & infografis gaya 3Blue1Brown berbasis scene-graph dengan live web viewer.",
+      "install": "npx -y @ahmeterdempmk/mcp-motion",
+      "tags": ["animation", "motion-graphics", "video", "infographic", "canvas"]
+    },
+    {
+      "id": "lottie-creator",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Kontrol resmi LottieFiles Creator untuk buat dan edit shape, layer, serta keyframe animasi vektor.",
+      "install": "npx -y @lottiefiles/creator-mcp",
+      "tags": ["animation", "lottie", "motion-graphics", "vector", "ui"]
+    },
+    {
+      "id": "lottiefiles",
+      "category": "3d-game",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Cari dan ambil aset animasi Lottie gratis langsung dari katalog LottieFiles untuk video atau web.",
+      "install": "npx -y mcp-server-lottiefiles",
+      "tags": ["animation", "lottie", "assets", "motion-graphics", "json"]
+    },
+    {
+      "id": "flow",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Jalankan Google Flow lewat Chrome lokal untuk bikin karakter, gambar, klip video, narasi, dan gabung film.",
+      "install": "Clone https://github.com/GTAI-1/flow-mcp && npm install && npm run build && npm run login",
+      "tags": ["video", "ai-video", "google-flow", "content", "narration"]
+    },
+    {
+      "id": "ffmpeg-studio",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "AI video editor FFmpeg: auto-caption Whisper, format 9:16 TikTok/Reels/Shorts, beat-sync, jump cuts, transisi, & export MP4.",
+      "install": "uvx ffmpeg-mcp-studio (butuh FFmpeg terpasang di PATH)",
+      "tags": ["video", "ffmpeg", "editing", "captions", "tiktok", "reels", "motion-graphics"]
+    },
+    {
+      "id": "ffmpeg",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Potong/gabung video, gambar ke video, hapus jeda sunyi, & konversi format dengan binary FFmpeg bawaan (tanpa install manual).",
+      "install": "npx -y ffmpeg-mcp-server (set FFMPEG_MCP_WORKSPACE)",
+      "tags": ["video", "ffmpeg", "editing", "audio", "convert"]
+    },
+    {
+      "id": "youtube-transcript",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Ambil transkrip/subtitle video YouTube untuk diringkas atau dianalisis.",
+      "install": "npx -y @kimtaeyoon83/mcp-server-youtube-transcript",
+      "tags": ["youtube", "transcript", "video", "research"]
+    },
+    {
+      "id": "docx",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Baca, buat, edit paragraf, tabel, komentar, dan format dokumen Word (.docx).",
+      "install": "npx -y @knorq/docx-mcp-server",
+      "tags": ["word", "docx", "documents", "office"]
+    },
+    {
+      "id": "excel",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Baca, tulis, format sel, dan buat tabel di spreadsheet Excel (.xlsx).",
+      "install": "npx -y @negokaz/excel-mcp-server",
+      "tags": ["excel", "xlsx", "spreadsheet", "office", "data"]
+    },
+    {
+      "id": "playwright",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Otomatisasi browser modern (klik, isi form, screenshot, network/console) untuk testing web.",
+      "install": "npx -y @playwright/mcp",
+      "tags": ["browser", "testing", "e2e", "automation"]
+    },
+    {
+      "id": "puppeteer",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Navigasi halaman, screenshot, klik, dan evaluasi JS lewat Puppeteer.",
+      "install": "npx -y @modelcontextprotocol/server-puppeteer",
+      "tags": ["browser", "puppeteer", "automation"]
+    },
+    {
+      "id": "browser-mcp",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Kontrol browser interaktif yang bisa berhenti meminta konfirmasi/login 2FA dari user.",
+      "install": "npx -y @agent360/browser-mcp",
+      "tags": ["browser", "interactive", "2fa", "automation"]
+    },
+    {
+      "id": "chrome-devtools",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Debugging performa, trace, Lighthouse audit, heap snapshot (memory leak), dan network via DevTools.",
+      "install": "npx -y chrome-devtools-mcp",
+      "tags": ["chrome", "devtools", "performance", "debugging", "lighthouse"]
+    },
+    {
+      "id": "fetch",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Ambil konten halaman web/dokumentasi publik dan ubah menjadi Markdown bersih.",
+      "install": "pip install mcp-server-fetch",
+      "tags": ["http", "web", "docs", "markdown"]
+    },
+    {
+      "id": "firecrawl",
+      "category": "browser-research",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Web scraping, crawling, dan parsing konten halaman web terstruktur.",
+      "install": "Remote HTTP — https://mcp.firecrawl.dev/v2/mcp",
+      "tags": ["scraping", "crawl", "research", "web"]
+    },
+    {
+      "id": "duckduckgo",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Pencarian web cepat lewat DuckDuckGo tanpa API key.",
+      "install": "npx -y duckduckgo-mcp-server",
+      "tags": ["search", "web", "research"]
+    },
+    {
+      "id": "arxiv",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Cari, baca metadata, dan ekstrak isi paper riset ilmiah dari arXiv.",
+      "install": "npx -y @cyanheads/arxiv-mcp-server",
+      "tags": ["science", "papers", "research", "arxiv"]
+    },
+    {
+      "id": "context7",
+      "category": "browser-research",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Ambil dokumentasi library/framework versi terbaru agar AI tidak memakai API usang.",
+      "install": "Remote HTTP — https://mcp.context7.com/mcp",
+      "tags": ["docs", "libraries", "coding", "reference"]
+    },
+    {
+      "id": "git",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Operasi Git lengkap: status, diff, commit, branch, log, blame, dan worktree.",
+      "install": "npx -y @cyanheads/git-mcp-server",
+      "tags": ["git", "vcs", "coding", "dev"]
+    },
+    {
+      "id": "github",
+      "category": "dev-cloud",
+      "transport": "http",
+      "needsKey": true,
+      "summary": "Kelola repo, branch, PR, issue, commit, dan push file langsung ke GitHub.",
+      "install": "Remote HTTP — isi GitHub PAT pada header Authorization",
+      "tags": ["github", "git", "pr", "issues", "dev"]
+    },
+    {
+      "id": "filesystem",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Baca, tulis, cari, dan kelola file di direktori workspace yang diizinkan.",
+      "install": "npx -y @modelcontextprotocol/server-filesystem <ALLOWED_DIR>",
+      "tags": ["files", "workspace", "local", "dev"]
+    },
+    {
+      "id": "sqlite",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Query SQL, buat tabel, dan inspeksi skema database SQLite lokal.",
+      "install": "pip install mcp-server-sqlite",
+      "tags": ["sqlite", "sql", "database", "data"]
+    },
+    {
+      "id": "dbhub",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Koneksi multi-database (PostgreSQL, MySQL, MariaDB, dll.) yang hemat token.",
+      "install": "npx -y @bytebase/dbhub --config=<PATH_TO_DBHUB_TOML>",
+      "tags": ["database", "sql", "postgres", "mysql", "data"]
+    },
+    {
+      "id": "replit",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": true,
+      "summary": "Kelola proyek Repl, edit file, jalankan app, dan deploy di Replit.",
+      "install": "Clone https://github.com/NOVA-3951/Replit-MCP (butuh REPLIT_TOKEN)",
+      "tags": ["replit", "cloud", "deploy", "dev"]
+    },
+    {
+      "id": "cloudflare",
+      "category": "dev-cloud",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Manajemen Cloudflare Workers, KV, D1, R2, dan konfigurasi edge via OAuth.",
+      "install": "Remote HTTP — https://mcp.cloudflare.com/mcp",
+      "tags": ["cloudflare", "workers", "cloud", "deploy"]
+    },
+    {
+      "id": "memory",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Knowledge graph lokal persisten (entitas & relasi) agar agent mengingat konteks lintas sesi.",
+      "install": "npx -y @modelcontextprotocol/server-memory",
+      "tags": ["memory", "knowledge-graph", "context"]
+    },
+    {
+      "id": "sequential-thinking",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Pecah masalah arsitektur/debugging kompleks langkah demi langkah secara terstruktur.",
+      "install": "npx -y @modelcontextprotocol/server-sequential-thinking",
+      "tags": ["reasoning", "planning", "debugging"]
+    },
+    {
+      "id": "time",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Cek waktu lokal saat ini dan konversi antar zona waktu secara akurat.",
+      "install": "pip install mcp-server-time",
+      "tags": ["time", "timezone", "utility"]
+    },
+    {
+      "id": "omp",
+      "category": "dev-cloud",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Validasi konfigurasi dan segmen tema terminal Oh My Posh.",
+      "install": "Remote HTTP — https://ohmyposh.dev/api/mcp",
+      "tags": ["terminal", "oh-my-posh", "shell"]
+    },
+    {
+      "id": "omp-worker",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Delegasi sub-task coding paralel ke worker lokal OMP.",
+      "install": "npx -y omp-worker-mcp",
+      "tags": ["worker", "coding", "delegation"]
+    }
+  ]
+}

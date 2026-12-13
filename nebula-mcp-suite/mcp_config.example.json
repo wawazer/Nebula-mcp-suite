@@ -1,0 +1,203 @@
+{
+  "mcpServers": {
+    "21st": {
+      "type": "http",
+      "url": "https://21st.dev/api/mcp",
+      "headers": {
+        "Authorization": "Bearer <YOUR_21ST_API_KEY>",
+        "x-api-key": "<YOUR_21ST_API_KEY>"
+      }
+    },
+    "3dsmax": {
+      "command": "<PATH_TO_MCP_SERVERS>/MaxForge-MCP/.venv/Scripts/python.exe",
+      "args": [
+        "<PATH_TO_MCP_SERVERS>/MaxForge-MCP/server/max_mcp_server.py"
+      ]
+    },
+    "antislop": {
+      "command": "python",
+      "args": [
+        "<PATH_TO_MCP_SERVERS>/anti-slop/skills/antislop-human/contrast-mcp.py"
+      ]
+    },
+    "arxiv": {
+      "command": "npx",
+      "args": ["-y", "@cyanheads/arxiv-mcp-server"]
+    },
+    "blender": {
+      "command": "python",
+      "args": ["-m", "blender_mcp"]
+    },
+    "browser-mcp": {
+      "command": "npx",
+      "args": ["-y", "@agent360/browser-mcp"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp"]
+    },
+    "cloudflare": {
+      "url": "https://mcp.cloudflare.com/mcp"
+    },
+    "context7": {
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "cursor-talk-to-figma": {
+      "command": "node",
+      "args": [
+        "<PATH_TO_MCP_SERVERS>/cursor-talk-to-figma-mcp/dist/server.cjs"
+      ]
+    },
+    "dbhub": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@bytebase/dbhub",
+        "--config=<PATH_TO_YOUR_DBHUB_TOML>",
+        "--transport=stdio"
+      ]
+    },
+    "docx": {
+      "command": "npx",
+      "args": ["-y", "@knorq/docx-mcp-server"]
+    },
+    "duckduckgo": {
+      "command": "npx",
+      "args": ["-y", "duckduckgo-mcp-server"]
+    },
+    "excel": {
+      "command": "npx",
+      "args": ["-y", "@negokaz/excel-mcp-server"]
+    },
+    "ffmpeg": {
+      "command": "npx",
+      "args": ["-y", "ffmpeg-mcp-server"],
+      "env": {
+        "FFMPEG_MCP_WORKSPACE": "<PATH_TO_MEDIA_WORKSPACE_DIR>"
+      }
+    },
+    "ffmpeg-studio": {
+      "command": "uvx",
+      "args": ["ffmpeg-mcp-studio"]
+    },
+    "fetch": {
+      "command": "python",
+      "args": ["-m", "mcp_server_fetch"]
+    },
+    "figcraft": {
+      "command": "<PATH_TO_FIGCRAFT_CLI>",
+      "args": ["mcp"]
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "figma-developer-mcp",
+        "--stdio"
+      ],
+      "env": {
+        "FIGMA_API_KEY": "<YOUR_FIGMA_API_KEY>"
+      }
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "<PATH_TO_ALLOWED_WORKSPACE_DIR>"
+      ]
+    },
+    "firecrawl": {
+      "type": "http",
+      "url": "https://mcp.firecrawl.dev/v2/mcp"
+    },
+    "flow": {
+      "command": "node",
+      "args": [
+        "<PATH_TO_MCP_SERVERS>/flow-mcp/dist/index.js"
+      ]
+    },
+    "git": {
+      "command": "npx",
+      "args": ["-y", "@cyanheads/git-mcp-server"],
+      "env": {
+        "MCP_TRANSPORT_TYPE": "stdio"
+      }
+    },
+    "github": {
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer <YOUR_GITHUB_PAT>"
+      }
+    },
+    "lottie-creator": {
+      "command": "npx",
+      "args": ["-y", "@lottiefiles/creator-mcp"]
+    },
+    "lottiefiles": {
+      "command": "npx",
+      "args": ["-y", "mcp-server-lottiefiles"]
+    },
+    "manim": {
+      "command": "python",
+      "args": [
+        "<PATH_TO_MANIM_MCP_SERVER>/src/manim_server.py"
+      ],
+      "env": {
+        "MANIM_EXECUTABLE": "<PATH_TO_MANIM_EXECUTABLE>"
+      }
+    },
+    "mcp-motion": {
+      "command": "npx",
+      "args": ["-y", "@ahmeterdempmk/mcp-motion"]
+    },
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    },
+    "omp": {
+      "type": "http",
+      "url": "https://ohmyposh.dev/api/mcp"
+    },
+    "omp-worker": {
+      "command": "npx",
+      "args": ["-y", "omp-worker-mcp"]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp"]
+    },
+    "puppeteer": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
+    },
+    "replit": {
+      "command": "node",
+      "args": [
+        "<PATH_TO_MCP_SERVERS>/replit-mcp/dist/index.js"
+      ],
+      "env": {
+        "REPLIT_TOKEN": "<YOUR_REPLIT_TOKEN>"
+      }
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+    },
+    "sqlite": {
+      "command": "mcp-server-sqlite"
+    },
+    "threejs": {
+      "command": "npx",
+      "args": ["-y", "threejs-devtools-mcp"]
+    },
+    "time": {
+      "command": "python",
+      "args": ["-m", "mcp_server_time"]
+    },
+    "youtube-transcript": {
+      "command": "npx",
+      "args": ["-y", "@kimtaeyoon83/mcp-server-youtube-transcript"]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "Nebula MCP Suite",
+  "version": "1.0.0",
+  "bundles": {
+    "core-dev": {
+      "description": "Paket dasar wajib buat ngoding harian: Git, GitHub, akses file, docs terbaru, memori, dan reasoning.",
+      "servers": [
+        "git",
+        "github",
+        "filesystem",
+        "context7",
+        "fetch",
+        "memory",
+        "sequential-thinking"
+      ]
+    },
+    "design-ui": {
+      "description": "Paket buat desainer & frontend dev: baca/edit Figma, cari komponen 21st.dev, cek kontras WCAG, dan preview browser.",
+      "servers": [
+        "figma",
+        "cursor-talk-to-figma",
+        "21st",
+        "antislop",
+        "playwright"
+      ]
+    },
+    "3d-creative": {
+      "description": "Paket kreator 3D & WebGL: Blender, 3ds Max, dan debugging scene Three.js.",
+      "servers": [
+        "blender",
+        "3dsmax",
+        "threejs"
+      ]
+    },
+    "content-video": {
+      "description": "Paket bikin konten & dokumen: Google Flow AI video/narasi, transkrip YouTube, Word, Excel, dan fetch web.",
+      "servers": [
+        "flow",
+        "youtube-transcript",
+        "docx",
+        "excel",
+        "fetch"
+      ]
+    },
+    "motion-video": {
+      "description": "Paket viral video animasi & motion graphic tanpa After Effects: auto-caption Reels/TikTok (FFmpeg Studio), potong klip (FFmpeg), animasi Lottie, infografis (mcp-motion), video block 21st, Three.js 3D, dan preview Playwright.",
+      "servers": [
+        "ffmpeg-studio",
+        "ffmpeg",
+        "lottie-creator",
+        "mcp-motion",
+        "21st",
+        "threejs",
+        "playwright"
+      ]
+    },
+    "web-debug": {
+      "description": "Paket testing, audit performa, dan riset web: Playwright, Chrome DevTools, Browser MCP, Fetch, dan DuckDuckGo.",
+      "servers": [
+        "playwright",
+        "chrome-devtools",
+        "browser-mcp",
+        "fetch",
+        "duckduckgo"
+      ]
+    },
+    "data-db": {
+      "description": "Paket eksplorasi data & database: SQLite, DBHub multi-SQL, Excel, Filesystem, dan Time.",
+      "servers": [
+        "sqlite",
+        "dbhub",
+        "excel",
+        "filesystem",
+        "time"
+      ]
+    }
+  }
+}

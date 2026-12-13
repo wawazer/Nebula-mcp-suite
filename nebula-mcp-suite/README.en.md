@@ -1,0 +1,237 @@
+<div align="center">
+
+<img src="./assets/banner.svg" alt="Nebula MCP Suite" width="860" />
+
+# Nebula MCP Suite
+
+**39 curated MCP servers, 7 focused bundles, and 2 agent skills for Google Antigravity — with a zero-dependency CLI installer.**
+
+Install only the MCP servers your project actually needs by name or bundle so RAM usage and your AI context window stay lean.
+
+**English** · [Bahasa Indonesia](README.md)
+
+[![Version](https://img.shields.io/badge/version-1.0.0-7C3AED?style=flat-square)](package.json)
+[![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
+[![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
+[![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#repository-structure)
+[![Node.js >= 20](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen?style=flat-square)](package.json)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)](package.json)
+[![License: MIT](https://img.shields.io/badge/license-MIT-FBBC05?style=flat-square)](LICENSE)
+
+[Quick Start](#quick-start) · [Bundles & Catalog](#bundles--catalog) · [CLI Reference](#cli-reference) · [Config Locations](#mcp-config-locations) · [Plugins & Skills](#recommended-plugins--skills) · [Repo Structure](#repository-structure) · [Security](SECURITY.md)
+
+</div>
+
+---
+
+> **Install strategically:** Every active MCP server registers its tool schemas with your agent at session start. Loading dozens at once bloats RAM and baseline token usage. Start with **one bundle (3–7 servers)** or pick only the exact servers your current project needs.
+
+> **Security:** [`mcp_config.example.json`](./mcp_config.example.json) in this repository is **100% free of API keys, tokens, and personal paths**. Never commit your real `mcp_config.json` to GitHub. See [`SECURITY.md`](./SECURITY.md).
+
+## Overview
+
+**Nebula MCP Suite** is a curated collection of **39 MCP servers**, **7 bundles**, **2 built-in skills (`/nebula-motion` & `/nebula-image-first-ui`)**, and **31+ Plugins/Skills** used in day-to-day workflows with **Google Antigravity** (also compatible with Claude Code, Cursor, Codex, and other standard MCP clients).
+
+What is included:
+
+- **Structured catalog (`CATALOG.md` & `catalog.json`)** — clear descriptions, transport modes, API key requirements, and install commands for every server.
+- **7 Curated Bundles (`bundles.json`)** — ready-to-use packs by workflow (*core coding, UI/Figma design, 3D/WebGL, AI video/documents, motion graphics & Reels/TikTok animation, web debugging, and databases*).
+- **2 Bundled Skills:**
+  - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — ready-to-use motion-craft guidelines for kinetic typography, dynamic word-highlighted captions, bento-grid infographics, and 3D explainer clips without opening After Effects or CapCut.
+  - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — image-first UI workflow (set direction → generate/lock straight-on target UI image → implement 1:1 with real code → screenshot & fix visual diffs) locally with zero paid MCP dependencies.
+- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — search servers, run environment diagnostics (`doctor`), safely merge selected servers into `mcp_config.json` (`.bak` backups), and install skills via `install-skill`.
+
+Example workflows once configured:
+
+- *"Inspect this Figma frame, build matching React components, and check WCAG contrast"* → uses `figma`, `21st`, and `antislop`
+- *"Design a target UI image first, implement it 1:1 in code, and verify with a screenshot"* → uses `/nebula-image-first-ui` + `playwright` + `antislop`
+- *"Create a 9:16 kinetic typography & bento infographic video using `/nebula-motion`"* → uses `nebula-motion` skill + `motion-video` bundle (`ffmpeg-studio`, `lottie-creator`, `mcp-motion`) + `remotion-dev/skills`
+- *"Generate a character + video clips in Google Flow and assemble them into one video"* → uses `flow`
+- *"Check for memory leaks and run a Lighthouse audit on this local page"* → uses `chrome-devtools` and `playwright`
+- *"Explore a local SQLite schema and push changes to GitHub"* → uses `sqlite`, `git`, and `github`
+
+## Quick Start
+
+Requires **Node.js 20+** (no `npm install`, zero external dependencies).
+
+> **Replace `YOUR_GITHUB_USERNAME`** with your GitHub username after pushing this repo. For local use, just run `node bin/cli.js`.
+
+```bash
+# Option A: Clone and run locally
+git clone https://github.com/YOUR_GITHUB_USERNAME/nebula-mcp-suite.git
+cd nebula-mcp-suite
+node bin/cli.js doctor
+node bin/cli.js install --bundle core-dev
+
+# Option B: Run directly via npx from GitHub (after pushing the repo)
+npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite bundles
+npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite search figma
+npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite install --bundle core-dev --dry-run
+```
+
+After running `install`:
+
+1. If the CLI prints any placeholders (such as `<YOUR_GITHUB_PAT>` or `<PATH_TO_ALLOWED_WORKSPACE_DIR>`), open `mcp_config.json` and fill in your own values.
+2. Restart Antigravity or reload servers from **Additional Options (...) → MCP Servers / Customizations**.
+
+## Bundles & Catalog
+
+### Curated Bundles
+
+Each bundle includes 3–7 focused servers so you can get productive right away without overloading your agent:
+
+| Bundle | Servers | Focus & Included Servers |
+| --- | :---: | --- |
+| `core-dev` | 7 | Everyday coding essentials: `git`, `github`, `filesystem`, `context7`, `fetch`, `memory`, `sequential-thinking` |
+| `design-ui` | 5 | Designers & frontend dev: `figma`, `cursor-talk-to-figma`, `21st`, `antislop`, `playwright` |
+| `3d-creative` | 3 | 3D & WebGL creators: `blender`, `3dsmax`, `threejs` |
+| `content-video` | 5 | AI video & document tooling: `flow`, `youtube-transcript`, `docx`, `excel`, `fetch` |
+| `motion-video` | 7 | Animated videos & motion graphics without After Effects: `ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright` |
+| `web-debug` | 5 | Browser testing, audits & research: `playwright`, `chrome-devtools`, `browser-mcp`, `fetch`, `duckduckgo` |
+| `data-db` | 5 | Databases & spreadsheets: `sqlite`, `dbhub`, `excel`, `filesystem`, `time` |
+
+### Motion Graphics & Animated Video
+
+Set up **kinetic typography, dynamic TikTok/Reels/Shorts captions, bento-grid infographics, and 2D/3D explainer animations** straight inside Antigravity without opening After Effects or CapCut:
+
+```bash
+# 1. Install the animation & video editing MCP bundle
+node bin/cli.js install --bundle motion-video
+
+# 2. Install the bundled /nebula-motion skill into ~/.gemini/config/skills
+node bin/cli.js install-skill nebula-motion
+# (Or install per workspace with --skills-dir .agents/skills)
+
+# 3. Optional for React/Remotion animated videos:
+npx skills add remotion-dev/skills
+
+# 4. Alternative HTML/GSAP/Three.js explainer + MP4 export:
+# Install `bang-motion` (https://github.com/bangtutorial/bang-motion)
+```
+
+#### Copy-Paste Prompts
+
+- **9:16 Kinetic Typography & Bento Infographic (`9:16`):**
+  > *"Using `/nebula-motion` (or `bang-motion`), create a `1080x1920` 20s vertical video on 3 AI coding tips: kinetic typography hook, animated bento-grid infographic cards, TikTok safe-zone captions, and export as `H.264 + yuv420p` MP4."*
+- **Auto-Caption & Silence Trim (`ffmpeg-studio` + `ffmpeg`):**
+  > *"Remove silent pauses from `raw.mp4`, crop cleanly to `9:16` for TikTok/Reels, burn in word-highlighted captions, and export an upload-ready MP4."*
+- **Figma to React + Accessibility Audit (`figma` + `21st` + `antislop` + `ui-ux-designer`):**
+  > *"Inspect this Figma frame, build matching React components, verify WCAG AA color contrast, and capture a Playwright verification screenshot."*
+
+### MCP Categories (`39` Servers)
+
+| Category | Count | Servers |
+| --- | :---: | --- |
+| `design-ui` — Design, UI/UX & Frontend | 5 | `21st`, `figma`, `cursor-talk-to-figma`, `figcraft`, `antislop` |
+| `3d-game` — 3D, Animation & Game Dev | 7 | `blender`, `3dsmax`, `threejs`, `manim`, `mcp-motion`, `lottie-creator`, `lottiefiles` |
+| `content-docs` — Content, Video & Documents | 6 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel` |
+| `browser-research` — Browser, Scraping & Research | 9 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7` |
+| `dev-cloud` — Coding, Database, Cloud & Utilities | 12 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker` |
+
+Browse the full 39-server reference table in **[CATALOG.md](./CATALOG.md)**, or inspect the clean JSON template in **[mcp_config.example.json](./mcp_config.example.json)**.
+
+## CLI Reference
+
+Run via `node bin/cli.js <command>` (or `npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite <command>`):
+
+| Command | Description | Options |
+| --- | --- | --- |
+| `list` | List all MCP servers in the catalog | `-c, --category <id>` |
+| `search <query>` | Search servers by name, summary, or tag | — |
+| `bundles` | Show all curated starter bundles | — |
+| `skills` | List built-in agent skills in this repository | — |
+| `install [server...]` | Merge selected servers into `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
+| `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--config <path>` |
+| `version` | Print the Nebula MCP Suite version | `-v, --version` |
+
+### Usage Examples
+
+```bash
+# Search MCP servers for 3D or Figma
+node bin/cli.js search 3d
+node bin/cli.js list --category design-ui
+
+# Preview changes first without modifying your config
+node bin/cli.js install --bundle design-ui --dry-run
+
+# Install specific servers only
+node bin/cli.js install context7 playwright sqlite
+
+# Target a custom config file (e.g. Claude Desktop or Cursor)
+node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
+```
+
+> **Safe by default:** `install` **skips** servers already present in your `mcp_config.json` so existing API keys are never overwritten. Pass `--force` only when you intentionally want to replace an entry.
+
+## MCP Config Locations
+
+| Client / Scope | Default Path |
+| --- | --- |
+| **Antigravity (Global — CLI default)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
+| **Environment override** | Set `NEBULA_MCP_CONFIG=/path/to/mcp_config.json` |
+| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
+| **Cursor / Codex / VS Code** | Copy the `mcpServers` entries into each client's MCP settings |
+
+> Skills can also target a custom folder with `NEBULA_SKILLS_DIR`. The legacy `AG_MCP_CONFIG` / `AG_SKILLS_DIR` names are still read as fallbacks.
+
+## Recommended Plugins & Skills
+
+Alongside MCP servers, you can install these directly from the **Antigravity Marketplace**:
+
+- **Design & Media:** `canva`, `meshy`, `ui-ux-pro-max`, `unslop`, `antislop`, `taste-skill`, `bang-motion`, `sprite-gen`, `figcraft`, `remotion-dev/skills` *(React/Remotion video animations: `npx skills add remotion-dev/skills`)*
+- **Coding & Workflow:** `vibe-coding-workflow`, `ponytail`, `modern-web-guidance-plugin`, `chrome-devtools-plugin`, `flutter`, `android-cli-plugin`, `zapier`
+- **Cloud, Backend & AI:** `vercel-plugin`, `supabase`, `firebase`, `cloudflare`, `cloudflare-security-audit`, `railway`, `gemini-api`, `google-antigravity-sdk`, `data-agent-kit-plugin`, `google_maps_platform`
+- **Research & Science *(optional)*:** `scientific-literature`, `chemistry`, `genomics`, `structural-biology`, `science-overview`
+- **Community Skills & Accelerator Plugins:**
+  - `agy-fast` *([INK-Q/agy-fast](https://github.com/INK-Q/agy-fast))* — local Antigravity MCP accelerator plugin (MIT) cutting LLM turns, latency, and token quota via batched search/outline/edits/checks (`npx -y agy-fast install`)
+  - `uizze/uizze` *([uizze/uizze](https://github.com/uizze/uizze))* — free open-source UI/UX skills (`npx skills@latest add uizze/uizze`); hosted MCP requires a paid plan, while skills and bundled `/nebula-image-first-ui` run free locally
+  - `bang-motion` *([bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion))* — HTML/GSAP/Three.js motion graphics & explainer MP4 export
+  - `remotion-dev/skills` *([remotion-dev/skills](https://github.com/remotion-dev/skills))* — official React/Remotion video skills
+  - `@rmyndharis/antigravity-skills` *([rmyndharis/antigravity-skills](https://github.com/rmyndharis/antigravity-skills))* — 307 coding, architecture, UI/UX, DevOps & database skills *(install only what you need alongside this pack, as it does not include video/motion skills)*:
+    ```bash
+    npx @rmyndharis/antigravity-skills install --bundle core-dev --global
+    npx @rmyndharis/antigravity-skills install ui-ux-designer --global
+    npx @rmyndharis/antigravity-skills install tailwind-design-system --global
+    ```
+  - `prompt-optimizer` *(YannJY02)*, `browser-harness` *([browser-use/browser-harness](https://github.com/browser-use/browser-harness))*
+
+## Repository Structure
+
+```text
+nebula-mcp-suite/
+├─ assets/
+│  ├─ banner.svg                      # README hero banner
+│  └─ nebula-mark.svg                 # Nebula logo / mark
+├─ bin/cli.js                         # Zero-dependency CLI installer (`nebula`)
+├─ skills/nebula-motion/SKILL.md      # Animated video & motion graphics agent skill
+├─ skills/nebula-image-first-ui/SKILL.md # Image-first UI workflow skill (free local)
+├─ tests/cli.test.js                  # Automated tests using `node:test`
+├─ bundles.json                       # 7 curated MCP bundles by workflow
+├─ catalog.json                       # Metadata index for all 39 MCP servers
+├─ CATALOG.md                         # Full catalog reference
+├─ mcp_config.example.json            # Clean single-source-of-truth config template
+├─ SECURITY.md                        # API key & token safety guide
+├─ package.json                       # Package metadata & CLI entrypoint (`nebula`)
+├─ .gitignore                         # Prevents committing local secret configs
+├─ LICENSE                            # MIT License (with original project attribution)
+├─ README.md                          # Main guide (Bahasa Indonesia)
+└─ README.en.md                       # Main guide (English)
+```
+
+## Before Publishing
+
+Replace these placeholders to make the product release-ready:
+
+1. `YOUR_GITHUB_USERNAME` in `package.json`, `README.md`, and `README.en.md`.
+2. The copyright holder in `LICENSE` (the `Nebula MCP Suite contributors` line) if needed.
+3. The release version in `package.json`, `catalog.json`, `bundles.json`, and the README badges.
+4. Optional: replace `assets/banner.svg` / `assets/nebula-mark.svg` with final visual identity.
+5. Run `npm test` before pushing.
+
+## Credits & License
+
+- **Nebula MCP Suite** is a rebrand and derivative of the MIT-licensed **[AdhaRafi/antigravity-mcp-starter-pack](https://github.com/AdhaRafi/antigravity-mcp-starter-pack)**. The original copyright notice is preserved in [`LICENSE`](./LICENSE).
+- Templates, documentation, and CLI code in this repository are licensed under **[MIT](./LICENSE)**.
+- All third-party MCP servers, plugins, and skills remain subject to their respective authors' licenses and copyrights.
+- *Disclaimer:* This is a community/personal project and is not an official Google repository or an official product of the upstream project.
