@@ -219,16 +219,6 @@ nebula-mcp-suite/
 └─ README.en.md                       # Panduan utama (English)
 ```
 
-## Sebelum Publish
-
-Ganti placeholder berikut agar produk siap dirilis:
-
-1. `YOUR_GITHUB_USERNAME` di `package.json`, `README.md`, dan `README.en.md`.
-2. Nama pemegang hak cipta di `LICENSE` (baris `Nebula MCP Suite contributors`) bila perlu.
-3. Versi rilis di `package.json`, `catalog.json`, `bundles.json`, dan badge README.
-4. Opsional: ganti `assets/banner.svg` / `assets/nebula-mark.svg` dengan identitas visual final.
-5. Jalankan `npm test` sebelum push.
-
 ## Kredit & Lisensi
 
 - **Nebula MCP Suite** adalah rebranding dan pengembangan dari proyek MIT **[AdhaRafi/antigravity-mcp-starter-pack](https://github.com/AdhaRafi/antigravity-mcp-starter-pack)**. Copyright notice asli tetap dipertahankan di [`LICENSE`](./LICENSE).
