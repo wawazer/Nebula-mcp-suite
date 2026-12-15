@@ -42,7 +42,6 @@
 | `CATALOG.md` | Dokumentasi tabel lengkap 39 MCP server. |
 | `SECURITY.md` | Kebijakan keamanan secret/API key & panduan fork aman. |
 | `assets/` | `banner.svg` & `nebula-mark.svg`. |
-| `antigravity-mcp-starter-pack/` | Folder arsip/paket awal sebelum rebranding ke Nebula MCP Suite. |
 
 ---
 
@@ -85,8 +84,8 @@
 ## 6. Checklist Rilis & Pemeliharaan
 
 Sebelum publish / update versi:
-- [ ] Ganti placeholder `YOUR_GITHUB_USERNAME` di `package.json`, `README.md`, dan `README.en.md`.
-- [ ] Sinkronkan nomor versi di `package.json`, `catalog.json`, `bundles.json`, dan badge `README*.md`.
-- [ ] Pastikan `npm test` (`node --test`) lulus 100%.
-- [ ] Audit `mcp_config.example.json` agar tidak ada credential asli.
-- [ ] Putuskan apakah subfolder `antigravity-mcp-starter-pack/` tetap dipertahankan sebagai arsip atau dibersihkan sebelum rilis publik.
+- [x] Ganti placeholder `YOUR_GITHUB_USERNAME` di `package.json`, `README.md`, dan `README.en.md` (menjadi `wawazer/Nebula-mcp-suite`).
+- [x] Sinkronkan nomor versi di `package.json`, `catalog.json`, `bundles.json`, dan badge `README*.md` (`1.0.0`).
+- [x] Pastikan `npm test` (`node --test`) lulus 100% *(8/8 test pass pada Node `v26.15.0`)*.
+- [x] Audit `mcp_config.example.json` agar tidak ada credential asli & buat `.gitignore` sesuai `SECURITY.md`.
+- [x] Putuskan apakah subfolder `antigravity-mcp-starter-pack/` tetap dipertahankan sebagai arsip atau dibersihkan sebelum rilis publik *(sudah dibersihkan)*.

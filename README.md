@@ -54,19 +54,17 @@ Contoh alur kerja setelah MCP & Skill terpasang:
 
 Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal).
 
-> **Ganti `YOUR_GITHUB_USERNAME`** dengan username GitHub-mu setelah repo ini di-push. Untuk pemakaian lokal, cukup jalankan `node bin/cli.js`.
-
 ```bash
 # Opsi A: Jalankan lokal setelah clone
-git clone https://github.com/wawazer/nebula-mcp-suite.git
-cd nebula-mcp-suite
+git clone https://github.com/wawazer/Nebula-mcp-suite.git
+cd Nebula-mcp-suite
 node bin/cli.js doctor
 node bin/cli.js install --bundle core-dev
 
-# Opsi B: Langsung lewat npx dari GitHub (setelah repo di-push)
-npx github:wawazer/nebula-mcp-suite bundles
-npx github:wawazer/nebula-mcp-suite search figma
-npx github:wawazer/nebula-mcp-suite install --bundle core-dev --dry-run
+# Opsi B: Langsung lewat npx dari GitHub
+npx github:wawazer/Nebula-mcp-suite bundles
+npx github:wawazer/Nebula-mcp-suite search figma
+npx github:wawazer/Nebula-mcp-suite install --bundle core-dev --dry-run
 ```
 
 Setelah menjalankan `install`:
@@ -132,7 +130,7 @@ Lihat tabel lengkap penjelasan & cara install semua 39 server di **[CATALOG.md](
 
 ## CLI Reference
 
-Jalankan lewat `node bin/cli.js <command>` (atau `npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite <command>`):
+Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-suite <command>`):
 
 | Perintah | Fungsi | Opsi |
 | --- | --- | --- |

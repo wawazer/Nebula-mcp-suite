@@ -1,0 +1,18 @@
+# MCP configs & backups (may contain local API keys/tokens)
+mcp_config.json
+mcp_config.json.bak
+*.bak
+
+# Secrets & credentials
+.env
+.env.*
+*.key
+*.pem
+*secret*
+*token*
+dbhub.toml
+
+# Node & OS artifacts
+node_modules/
+.DS_Store
+Thumbs.db

@@ -54,19 +54,17 @@ Example workflows once configured:
 
 Requires **Node.js 20+** (no `npm install`, zero external dependencies).
 
-> **Replace `YOUR_GITHUB_USERNAME`** with your GitHub username after pushing this repo. For local use, just run `node bin/cli.js`.
-
 ```bash
 # Option A: Clone and run locally
-git clone https://github.com/YOUR_GITHUB_USERNAME/nebula-mcp-suite.git
-cd nebula-mcp-suite
+git clone https://github.com/wawazer/Nebula-mcp-suite.git
+cd Nebula-mcp-suite
 node bin/cli.js doctor
 node bin/cli.js install --bundle core-dev
 
-# Option B: Run directly via npx from GitHub (after pushing the repo)
-npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite bundles
-npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite search figma
-npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite install --bundle core-dev --dry-run
+# Option B: Run directly via npx from GitHub
+npx github:wawazer/Nebula-mcp-suite bundles
+npx github:wawazer/Nebula-mcp-suite search figma
+npx github:wawazer/Nebula-mcp-suite install --bundle core-dev --dry-run
 ```
 
 After running `install`:
@@ -132,7 +130,7 @@ Browse the full 39-server reference table in **[CATALOG.md](./CATALOG.md)**, or 
 
 ## CLI Reference
 
-Run via `node bin/cli.js <command>` (or `npx github:YOUR_GITHUB_USERNAME/nebula-mcp-suite <command>`):
+Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <command>`):
 
 | Command | Description | Options |
 | --- | --- | --- |
@@ -218,16 +216,6 @@ nebula-mcp-suite/
 ├─ README.md                          # Main guide (Bahasa Indonesia)
 └─ README.en.md                       # Main guide (English)
 ```
-
-## Before Publishing
-
-Replace these placeholders to make the product release-ready:
-
-1. `YOUR_GITHUB_USERNAME` in `package.json`, `README.md`, and `README.en.md`.
-2. The copyright holder in `LICENSE` (the `Nebula MCP Suite contributors` line) if needed.
-3. The release version in `package.json`, `catalog.json`, `bundles.json`, and the README badges.
-4. Optional: replace `assets/banner.svg` / `assets/nebula-mark.svg` with final visual identity.
-5. Run `npm test` before pushing.
 
 ## Credits & License
 
