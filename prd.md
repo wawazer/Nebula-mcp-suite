@@ -7,9 +7,9 @@
 ## 1. Ringkasan Produk
 
 - **Nama Paket:** `nebula-mcp-suite` (CLI binary: `nebula`)
-- **Versi Paket Saat Ini:** `1.0.0` *(fitur v1.1.0 sudah diimplementasikan di working tree; naikkan versi ke `1.1.0` saat rilis)*
-- **Status Pengembangan:** ✅ v1.1.0 selesai (13/13 test lulus) · ▶️ fokus berikutnya **v1.2.0** · ⏳ v1.3.0
-- **Target Rilis Pengembangan:** `1.1.0` (siap rilis) → `1.2.0` → `1.3.0`
+- **Versi Paket Saat Ini:** `1.1.0` *(dirilis)*
+- **Status Pengembangan:** ✅ v1.1.0 dirilis (14/14 test lulus) · ▶️ v1.2.0 sedang berjalan (2.2 `diff` selesai) · ⏳ v1.3.0
+- **Target Rilis Pengembangan:** `1.1.0` (rilis) → `1.2.0` → `1.3.0`
 - **Lisensi:** MIT (turunan/rebranding dari `AdhaRafi/antigravity-mcp-starter-pack`)
 - **Runtime:** Node.js `>= 20.0.0` (ES Modules, **0 dependency eksternal**)
 - **Tujuan Utama:** Katalog kurasi **39 MCP Server**, **7 Curated Bundles**, **2 Bundled Agent Skills**, dan CLI installer zero-dependency untuk **Google Antigravity** (kompatibel dengan Claude Code/Desktop, Cursor, VS Code, Codex, dan MCP client standar lainnya).
@@ -31,7 +31,7 @@
 
 ---
 
-## 3. Baseline Saat Ini (fitur v1.1.0 di atas paket `1.0.0`)
+## 3. Baseline Saat Ini (paket `1.1.0` + `diff` v1.2.0)
 
 ### Status Implementasi v1.1.0
 
@@ -41,7 +41,8 @@
 | 1.2 `--json` (list/search/bundles/skills/status/validate/doctor/export) | ✅ | 2 test (`--json` report, `--json` status/validate/export) |
 | 1.3 `validate` terpisah (`--repo-only`, strict vs warning) | ✅ | test `validate checks repo data and target config status` |
 | 1.4 Output warna (`NO_COLOR`/`FORCE_COLOR`/TTY) | ✅ | test `terminal colors respect TTY, FORCE_COLOR, and NO_COLOR` |
-| Total test suite `node --test` | ✅ | **13 test lulus** (Node v26.15.0) |
+| Total test suite `node --test` | ✅ | **14 test lulus** (Node v26.15.0) |
+| 2.2 `nebula diff` (v1.2.0) | ✅ | test `diff reports unchanged, modified, missing entries, placeholders, and --json output` |
 
 ### Peta File Penting (Single Source of Truth)
 
@@ -78,8 +79,10 @@
     - Validasi repo (versi, katalog, contoh config + deteksi pola secret, integritas bundle) dan config target. Ringkasan `pass/fail/skip/warning`; config target eksplisit (`--config`) bersifat strict, sedangkan config default yang rusak hanya `WARN` (exit 0). `--repo-only` melewati pengecekan config target.
 11. `nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path>]`
     - Ekspor ke format Claude/Cursor (`mcpServers`), VS Code (`servers` + `type`), Codex (TOML `[mcp_servers.*]`). Dengan `--json`, stdout berupa envelope `{ client, format, servers, out, content }`.
-12. `nebula doctor [--json] [--config <path>]`
-13. `nebula version` / `-v, --version`
+12. `nebula diff [--json] [--config <path>]`
+    - Bandingkan entry config target vs template: `unchanged`, `modified` (dengan `changedFields`), `missing-in-template`, `missing-in-config`, plus placeholder kosong. Exit 0 meski ada perbedaan; error hanya bila config target rusak/tidak ada.
+13. `nebula doctor [--json] [--config <path>]`
+14. `nebula version` / `-v, --version`
 
 > Semua perintah read-only/report (`list`, `search`, `bundles`, `skills`, `status`, `validate`, `export`, `doctor`) mendukung `--json` dengan stdout JSON bersih (error tetap ke stderr, exit non-zero). Output teks memakai warna ANSI saat TTY; `NO_COLOR=1` mematikan, `FORCE_COLOR=1` memaksa warna non-TTY.
 
@@ -90,7 +93,7 @@
 ### Celah & Kendala yang Diketahui
 - **Belum ada pembaruan template:** jika `mcp_config.example.json` berubah di versi baru, belum ada perintah untuk sinkronisasi/diff entry terpasang (rencana v1.2.0).
 - **Belum ada CI & validasi dokumentasi:** jumlah server/bundle di README/CATALOG belum dicek otomatis; belum ada GitHub Actions; belum ada `CHANGELOG.md`/`CONTRIBUTING.md` (rencana v1.3.0).
-- **Cakupan test masih terbatas:** 13 test lulus, belum menguji validasi dokumen dan export semua client sekaligus.
+- **Cakupan test masih terbatas:** 14 test lulus, belum menguji validasi dokumen dan export semua client sekaligus.
 - **Katalog/skill masih bisa diperluas:** 39 server, 7 bundle, 2 skill; dibutuhkan proses kontribusi yang tervalidasi.
 - *(Selesai di v1.1.0)* `init`, `--json` untuk seluruh perintah report, pemisahan semantik `validate`, dan output berwarna ramah `NO_COLOR`/`FORCE_COLOR` sudah diimplementasikan dan dites.
 
@@ -164,9 +167,10 @@
 #### 2.2 `nebula diff [--config <path>]`
 - Menampilkan perbedaan entry config target vs template: `unchanged`, `modified`, `missing-in-template`, `missing-in-config`, dan placeholder yang belum diisi.
 - Acceptance criteria:
-  - [ ] Output teks ringkas per server + ringkasan jumlah tiap status.
-  - [ ] `--json` mengeluarkan daftar terstruktur `{ id, status, changedFields? }`.
-  - [ ] Exit code 0 meski ada perbedaan; error hanya untuk config target rusak.
+  - [x] Output teks ringkas per server + ringkasan jumlah tiap status.
+  - [x] `--json` mengeluarkan daftar terstruktur `{ id, status, changedFields? }`.
+  - [x] Exit code 0 meski ada perbedaan; error hanya untuk config target rusak.
+- **Status:** ✅ Selesai (v1.2.0) — `placeholders` disertakan per entry bila ada; config tidak ada/rusak = exit non-zero.
 
 #### 2.3 Perluasan `export`
 - Dukung `--all` atau `--out-dir <dir>` untuk menghasilkan file untuk semua client sekaligus (`claude`, `cursor`, `vscode`, `codex`).
@@ -266,9 +270,9 @@
 ## 9. Checklist Rilis Berikutnya (Template)
 
 Untuk rilis **v1.1.0** (fitur selesai, tinggal rilis):
-- [ ] Naikkan versi `1.1.0` di `package.json`, `catalog.json`, `bundles.json`, badge `README*.md`.
-- [ ] Perbarui test yang meng-hardcode `1.0.0` (version/validate/doctor assertions).
-- [ ] Jalankan ulang `node --test` dan `node bin/cli.js validate --repo-only`.
+- [x] Naikkan versi `1.1.0` di `package.json`, `catalog.json`, `bundles.json`, badge `README*.md`.
+- [x] Perbarui test yang meng-hardcode `1.0.0` (version/validate/doctor assertions).
+- [x] Jalankan ulang `node --test` dan `node bin/cli.js validate --repo-only`.
 
 Sebelum menaikkan versi & publish milestone berikutnya:
 - [ ] Semua fitur milestone punya test dan `node --test` lulus 100%.

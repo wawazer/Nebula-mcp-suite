@@ -10,7 +10,7 @@ Install only the MCP servers your project actually needs by name or bundle so RA
 
 **English** · [Bahasa Indonesia](README.md)
 
-[![Version](https://img.shields.io/badge/version-1.0.0-7C3AED?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.1.0-7C3AED?style=flat-square)](package.json)
 [![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
 [![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
 [![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#repository-structure)
@@ -146,6 +146,7 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--json`, `--config <path>` |
 | `validate` | Validate catalog/bundle/example sync plus the target config file | `--json`, `--repo-only`, `--config <path>` |
+| `diff` | Compare target config entries against the template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, unfilled placeholders) | `--json`, `--config <path>` |
 | `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--json`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--json`, `--config <path>` |
 | `version` | Print the Nebula MCP Suite version | `-v, --version` |
@@ -170,6 +171,10 @@ node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
 node bin/cli.js status
 node bin/cli.js validate
 node bin/cli.js validate --repo-only
+
+# Inspect config differences against the template (including changed fields)
+node bin/cli.js diff
+node bin/cli.js diff --json
 
 # Interactive wizard (or non-interactive with --yes)
 node bin/cli.js init
@@ -204,6 +209,7 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 | `skills` | Array of `{ name, description }` |
 | `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
 | `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
+| `diff` | Array `[{ id, status, changedFields?, placeholders? }]` — `status`: `unchanged` / `modified` / `missing-in-template` / `missing-in-config` |
 | `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
 | `export` | Envelope `{ client, format, servers, out, content }` |
 

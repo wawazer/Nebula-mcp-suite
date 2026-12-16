@@ -86,6 +86,7 @@ Usage:
   nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]
   nebula status [--json] [--config <path>]
   nebula validate [--json] [--repo-only] [--config <path>]
+  nebula diff [--json] [--config <path>]
   nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path>]
   nebula doctor [--json] [--config <path>]
   nebula version
@@ -485,6 +486,94 @@ function cmdStatus(flags) {
 
   const bundleRows = Object.entries(report.bundles).map(([name, info]) => `${name} ${info.installed}/${info.total}`);
   console.log(`Bundles: ${bundleRows.join(" · ")}`);
+}
+
+function entryKeys(value) {
+  return value && typeof value === "object" && !Array.isArray(value) ? Object.keys(value) : [];
+}
+
+function buildDiffReport(flags) {
+  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const { data } = loadConfig(targetPath);
+  const templateServers = exampleConfig.mcpServers || {};
+  const actualServers = data.mcpServers || {};
+  const ids = [...new Set([...Object.keys(actualServers), ...Object.keys(templateServers)])].sort();
+  const items = [];
+
+  for (const id of ids) {
+    const inConfig = Object.prototype.hasOwnProperty.call(actualServers, id);
+    const inTemplate = Object.prototype.hasOwnProperty.call(templateServers, id);
+    if (!inTemplate) {
+      const item = { id, status: "missing-in-template" };
+      const placeholders = findPlaceholders(actualServers[id]);
+      if (placeholders.length) item.placeholders = placeholders;
+      items.push(item);
+      continue;
+    }
+    if (!inConfig) {
+      items.push({ id, status: "missing-in-config" });
+      continue;
+    }
+    const actual = actualServers[id];
+    const expected = templateServers[id];
+    const placeholders = findPlaceholders(actual);
+    let item;
+    if (stableStringify(actual) === stableStringify(expected)) {
+      item = { id, status: "unchanged" };
+    } else {
+      const fields = [...new Set([...entryKeys(actual), ...entryKeys(expected)])]
+        .filter((key) => stableStringify(actual?.[key]) !== stableStringify(expected?.[key]))
+        .sort();
+      if (entryKeys(actual).length === 0 && entryKeys(expected).length === 0 && fields.length === 0) {
+        fields.push("(entry)");
+      }
+      item = { id, status: "modified", changedFields: fields };
+    }
+    if (placeholders.length) item.placeholders = placeholders;
+    items.push(item);
+  }
+
+  const summary = { unchanged: 0, modified: 0, "missing-in-template": 0, "missing-in-config": 0 };
+  const allPlaceholders = new Set();
+  for (const item of items) {
+    summary[item.status]++;
+    for (const ph of item.placeholders || []) allPlaceholders.add(ph);
+  }
+  return { configPath: targetPath, items, summary, placeholders: [...allPlaceholders] };
+}
+
+function cmdDiff(flags) {
+  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  if (!fs.existsSync(targetPath)) {
+    logError(`Config not found: ${targetPath}`);
+    process.exit(1);
+  }
+  const report = buildDiffReport(flags);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(report.items, null, 2) + "\n");
+    return;
+  }
+
+  console.log(`Config: ${report.configPath}`);
+  const labels = {
+    unchanged: paint("unchanged", COLOR.green),
+    modified: paint("modified", COLOR.yellow),
+    "missing-in-template": paint("missing-in-template", COLOR.cyan),
+    "missing-in-config": paint("missing-in-config", COLOR.yellow),
+  };
+  for (const item of report.items) {
+    let line = `  - ${item.id.padEnd(22)} ${labels[item.status]}`;
+    if (item.changedFields?.length) line += ` (changed: ${item.changedFields.join(", ")})`;
+    if (item.placeholders?.length) line += ` [placeholders: ${item.placeholders.join(", ")}]`;
+    console.log(line);
+  }
+  const s = report.summary;
+  console.log(
+    `\nSummary: ${s.unchanged} unchanged, ${s.modified} modified, ${s["missing-in-template"]} missing-in-template, ${s["missing-in-config"]} missing-in-config`
+  );
+  if (report.placeholders.length > 0) {
+    console.log(`Unfilled placeholders (${report.placeholders.length}): ${report.placeholders.join(", ")}`);
+  }
 }
 
 function cmdValidate(flags) {
@@ -1018,6 +1107,7 @@ else if (cmd === "uninstall" || cmd === "remove" || cmd === "rm") cmdUninstall(a
 else if (cmd === "install-skill") cmdInstallSkill(args, flags);
 else if (cmd === "status" || cmd === "audit") cmdStatus(flags);
 else if (cmd === "validate") cmdValidate(flags);
+else if (cmd === "diff") cmdDiff(flags);
 else if (cmd === "export") cmdExport(flags);
 else if (cmd === "doctor") cmdDoctor(flags);
 else {

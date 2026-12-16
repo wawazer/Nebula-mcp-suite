@@ -10,7 +10,7 @@ Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supa
 
 **Bahasa Indonesia** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-1.0.0-7C3AED?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.1.0-7C3AED?style=flat-square)](package.json)
 [![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
 [![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
 [![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#struktur-repository)
@@ -146,6 +146,7 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--json`, `--config <path>` |
 | `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--json`, `--repo-only`, `--config <path>` |
+| `diff` | Bandingkan entry config target vs template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, placeholder kosong) | `--json`, `--config <path>` |
 | `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--json`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--json`, `--config <path>` |
 | `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
@@ -170,6 +171,10 @@ node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
 node bin/cli.js status
 node bin/cli.js validate
 node bin/cli.js validate --repo-only
+
+# Lihat perbedaan config terhadap template (termasuk field yang berubah)
+node bin/cli.js diff
+node bin/cli.js diff --json
 
 # Wizard interaktif (atau non-interaktif dengan --yes)
 node bin/cli.js init
@@ -204,6 +209,7 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 | `skills` | Array `{ name, description }` |
 | `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
 | `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
+| `diff` | Array `[{ id, status, changedFields?, placeholders? }]` — `status`: `unchanged` / `modified` / `missing-in-template` / `missing-in-config` |
 | `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
 | `export` | Envelope `{ client, format, servers, out, content }` |
 

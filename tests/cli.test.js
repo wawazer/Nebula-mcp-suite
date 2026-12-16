@@ -61,15 +61,15 @@ test("list, search, bundles, skills, version, and doctor succeed", () => {
 
   const versionRes = runCli("version");
   assert.equal(versionRes.status, 0);
-  assert.match(versionRes.stdout, /Nebula MCP Suite v1\.0\.0/);
+  assert.match(versionRes.stdout, /Nebula MCP Suite v1\.1\.0/);
 
   const versionFlag = runCli("--version");
   assert.equal(versionFlag.status, 0);
-  assert.match(versionFlag.stdout, /Nebula MCP Suite v1\.0\.0/);
+  assert.match(versionFlag.stdout, /Nebula MCP Suite v1\.1\.0/);
 
   const docRes = runCli("doctor");
   assert.equal(docRes.status, 0);
-  assert.match(docRes.stdout, /Nebula MCP Suite v1\.0\.0/);
+  assert.match(docRes.stdout, /Nebula MCP Suite v1\.1\.0/);
   assert.match(docRes.stdout, /Catalog servers: 39/);
   assert.match(docRes.stdout, /Curated bundles: 7/);
   assert.match(docRes.stdout, /Bundled skills:\s+2/);
@@ -481,7 +481,7 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   assert.equal(docRes.status, 0);
   const doc = JSON.parse(docRes.stdout);
   assert.equal(doc.product, "Nebula MCP Suite");
-  assert.equal(doc.version, "1.0.0");
+  assert.equal(doc.version, "1.1.0");
   assert.equal(doc.catalogServers, 39);
   assert.equal(doc.curatedBundles, 7);
   assert.equal(doc.bundledSkills, 2);
@@ -586,6 +586,74 @@ test("--json works for status, validate, and export with clean stdout", () => {
     assert.equal(coloredJson.status, 0);
     assert.equal(coloredJson.stdout.includes("\x1b["), false);
     assert.equal(JSON.parse(coloredJson.stdout).length, 39);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("diff reports unchanged, modified, missing entries, placeholders, and --json output", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-diff-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+
+    const missingCfg = runCli("diff", "--config", cfgPath);
+    assert.notEqual(missingCfg.status, 0);
+    assert.match(missingCfg.stderr, /Config not found/);
+
+    const installed = runCli("install", "figma", "context7", "blender", "--config", cfgPath);
+    assert.equal(installed.status, 0);
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    cfg.mcpServers.context7.url = "https://example.com/custom-mcp";
+    delete cfg.mcpServers.blender;
+    cfg.mcpServers["my-custom"] = { command: "node", args: ["custom.js"] };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    const jsonRes = runCli("diff", "--json", "--config", cfgPath);
+    assert.equal(jsonRes.status, 0);
+    const items = JSON.parse(jsonRes.stdout);
+    assert.ok(Array.isArray(items));
+    assert.equal(items.length, 40); // 39 template servers + 1 custom entry
+    const byId = Object.fromEntries(items.map((i) => [i.id, i]));
+
+    assert.equal(byId.figma.status, "unchanged");
+    assert.deepEqual(byId.figma.placeholders, ["<YOUR_FIGMA_API_KEY>"]);
+    assert.equal(byId.context7.status, "modified");
+    assert.deepEqual(byId.context7.changedFields, ["url"]);
+    assert.equal(byId.blender.status, "missing-in-config");
+    assert.equal(byId.git.status, "missing-in-config");
+    assert.equal(byId["my-custom"].status, "missing-in-template");
+    assert.equal(items.filter((i) => i.status === "unchanged").length, 1);
+    assert.equal(items.filter((i) => i.status === "modified").length, 1);
+    assert.equal(items.filter((i) => i.status === "missing-in-config").length, 37);
+    assert.equal(items.filter((i) => i.status === "missing-in-template").length, 1);
+
+    const textRes = runCli("diff", "--config", cfgPath);
+    assert.equal(textRes.status, 0);
+    assert.match(textRes.stdout, /Config: /);
+    assert.match(textRes.stdout, /figma\s+unchanged \[placeholders: <YOUR_FIGMA_API_KEY>\]/);
+    assert.match(textRes.stdout, /context7\s+modified \(changed: url\)/);
+    assert.match(textRes.stdout, /blender\s+missing-in-config/);
+    assert.match(textRes.stdout, /my-custom\s+missing-in-template/);
+    assert.match(textRes.stdout, /Summary: 1 unchanged, 1 modified, 1 missing-in-template, 37 missing-in-config/);
+    assert.match(textRes.stdout, /Unfilled placeholders \(1\): <YOUR_FIGMA_API_KEY>/);
+    assert.equal(textRes.stdout.includes("\x1b["), false);
+
+    // Nested field changes are reported by top-level field name
+    cfg.mcpServers.figma.env.FIGMA_API_KEY = "real-value";
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+    const nested = JSON.parse(runCli("diff", "--json", "--config", cfgPath).stdout);
+    const figmaAfter = nested.find((i) => i.id === "figma");
+    assert.equal(figmaAfter.status, "modified");
+    assert.deepEqual(figmaAfter.changedFields, ["env"]);
+    assert.equal(figmaAfter.placeholders, undefined);
+
+    // Broken target config is an error with clean stdout in --json mode
+    const brokenPath = path.join(tmp, "broken.json");
+    fs.writeFileSync(brokenPath, "{ broken");
+    const broken = runCli("diff", "--json", "--config", brokenPath);
+    assert.notEqual(broken.status, 0);
+    assert.equal(broken.stdout, "");
+    assert.match(broken.stderr, /Invalid JSON/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
