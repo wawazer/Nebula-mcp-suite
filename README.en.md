@@ -52,27 +52,31 @@ Example workflows once configured:
 
 ## Quick Start
 
-Requires **Node.js 20+** (no `npm install`, zero external dependencies).
+Requires **Node.js 20+** (no `npm install`, zero external dependencies). The CLI **auto-detects** Antigravity, Claude Code, Claude Desktop, and Cursor config files — no clone or manual config path needed.
 
 ```bash
-# Option A: Clone and run locally
-git clone https://github.com/wawazer/Nebula-mcp-suite.git
-cd Nebula-mcp-suite
-node bin/cli.js doctor
-node bin/cli.js init
-# (optional without the wizard:)
-node bin/cli.js install --bundle core-dev
+# One command (installs directly into the detected client):
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev
 
-# Option B: Run directly via npx from GitHub
-npx github:wawazer/Nebula-mcp-suite bundles
-npx github:wawazer/Nebula-mcp-suite search figma
-npx github:wawazer/Nebula-mcp-suite install --bundle core-dev --dry-run
+# Interactive wizard:
+npx -y github:wawazer/Nebula-mcp-suite init
+
+# See detected clients and their config paths:
+npx -y github:wawazer/Nebula-mcp-suite detect
+
+# Install into every detected client at once:
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client auto
+
+# Target a specific client without knowing its path:
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client cursor
 ```
+
+Auto-detect order: ENV override (`NEBULA_MCP_CONFIG`) → existing client config (Antigravity → Claude Code → Claude Desktop → Cursor) → detected client directory → Antigravity default.
 
 After running `install`:
 
-1. If the CLI prints any placeholders (such as `<YOUR_GITHUB_PAT>` or `<PATH_TO_ALLOWED_WORKSPACE_DIR>`), open `mcp_config.json` and fill in your own values.
-2. Restart Antigravity or reload servers from **Additional Options (...) → MCP Servers / Customizations**.
+1. If the CLI prints any placeholders (such as `<YOUR_GITHUB_PAT>` or `<PATH_TO_ALLOWED_WORKSPACE_DIR>`), open the reported config file and fill in your own values.
+2. Restart your client or reload MCP servers from **Additional Options (...) → MCP Servers / Customizations**.
 
 ## Bundles & Catalog
 
@@ -136,12 +140,13 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 
 | Command | Description | Options |
 | --- | --- | --- |
+| `detect` | Detect available MCP clients and their config locations (Antigravity/Claude/Cursor) | `--json` |
 | `list` | List all MCP servers in the catalog | `-c, --category <id>`, `--json` |
 | `search <query>` | Search servers by name, summary, or tag | `--json` |
 | `bundles` | Show all curated starter bundles | `--json` |
 | `skills` | List built-in agent skills in this repository | `--json` |
-| `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
-| `install [server...]` | Merge selected servers into `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
+| `install [server...]` | Merge selected servers into the client config (auto-detected; auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>` |
 | `update [server...]` | Sync installed entries with the latest template (preview by default; `--apply` writes with `.bak` backup; filled placeholders are preserved unless `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
 | `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
@@ -164,6 +169,12 @@ node bin/cli.js install --bundle design-ui --dry-run
 
 # Install specific servers only
 node bin/cli.js install context7 playwright sqlite
+
+# Auto-detect without --config, or target specific/all clients
+node bin/cli.js detect
+node bin/cli.js install --bundle core-dev
+node bin/cli.js install --bundle core-dev --client auto
+node bin/cli.js install --bundle core-dev --client cursor
 
 # Target a custom config file (e.g. Claude Desktop or Cursor)
 node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
@@ -218,6 +229,7 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 
 | Command | JSON Shape |
 | --- | --- |
+| `detect` | `{ clients: [{ id, name, configPath, configExists, detected, format }], detected: [id], envOverride, activeTarget, source }` |
 | `list` / `search` | Array of server objects from `catalog.json` (no match = `[]`) |
 | `bundles` | Object `{ [bundleName]: { description, servers } }` |
 | `skills` | Array of `{ name, description }` |
@@ -233,12 +245,14 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 | Client / Scope | Default Path |
 | --- | --- |
 | **Antigravity (Global — CLI default)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
-| **Environment override** | Set `NEBULA_MCP_CONFIG=/path/to/mcp_config.json` |
+| **Environment override** | Set `NEBULA_MCP_CONFIG=/path/to/mcp_config.json` (highest priority, above auto-detect) |
 | **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` · Linux: `~/.config/Claude/claude_desktop_config.json` |
 | **Claude Code** | User scope: `~/.claude.json` · Project: `.mcp.json` |
 | **Cursor** | Global: `~/.cursor/mcp.json` · Project: `.cursor/mcp.json` |
 | **VS Code** | Workspace: `.vscode/mcp.json` · User: run *MCP: Open User Configuration* from the Command Palette |
 | **Codex** | `~/.codex/config.toml` |
+
+> **Auto-detect & auto-config:** `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, and `doctor` automatically use the detected client config when `--config` is omitted. Use `--client auto` on `init`/`install` to write to every detected client, or `--client <name>` for one client. Client names: `antigravity`, `claude-code`, `claude-desktop`, `claude` (detected Claude Code/Desktop), `cursor`.
 
 > Multi-client export `node bin/cli.js export --all --out-dir <dir>` writes fixed filenames: `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`. Export refuses to overwrite symlinks or write outside the output directory. Claude/Cursor files contain `mcpServers` (Claude Desktop/Codex contents are ready to use; for Claude Code/Cursor merge the entries into the paths above).
 

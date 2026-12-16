@@ -52,27 +52,31 @@ Contoh alur kerja setelah MCP & Skill terpasang:
 
 ## Quick Start
 
-Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal).
+Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal). CLI **otomatis mendeteksi** config Antigravity, Claude Code, Claude Desktop, dan Cursor — tidak perlu clone maupun memilih path config.
 
 ```bash
-# Opsi A: Jalankan lokal setelah clone
-git clone https://github.com/wawazer/Nebula-mcp-suite.git
-cd Nebula-mcp-suite
-node bin/cli.js doctor
-node bin/cli.js init
-# (opsional tanpa wizard:)
-node bin/cli.js install --bundle core-dev
+# Cukup satu perintah (langsung pasang ke client yang terdeteksi):
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev
 
-# Opsi B: Langsung lewat npx dari GitHub
-npx github:wawazer/Nebula-mcp-suite bundles
-npx github:wawazer/Nebula-mcp-suite search figma
-npx github:wawazer/Nebula-mcp-suite install --bundle core-dev --dry-run
+# Wizard interaktif:
+npx -y github:wawazer/Nebula-mcp-suite init
+
+# Lihat client & lokasi config yang terdeteksi:
+npx -y github:wawazer/Nebula-mcp-suite detect
+
+# Pasang ke semua client yang terdeteksi sekaligus:
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client auto
+
+# Target client tertentu (tanpa perlu tahu path-nya):
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client cursor
 ```
+
+Urutan auto-detect: override ENV (`NEBULA_MCP_CONFIG`) → config client yang sudah ada (Antigravity → Claude Code → Claude Desktop → Cursor) → folder client yang terdeteksi → default Antigravity.
 
 Setelah menjalankan `install`:
 
-1. Jika CLI menampilkan daftar placeholder (misalnya `<YOUR_GITHUB_PAT>` atau `<PATH_TO_ALLOWED_WORKSPACE_DIR>`), buka `mcp_config.json` dan isi nilai milikmu sendiri.
-2. Restart Antigravity atau reload server dari **Additional Options (...) → MCP Servers / Customizations**.
+1. Jika CLI menampilkan daftar placeholder (misalnya `<YOUR_GITHUB_PAT>` atau `<PATH_TO_ALLOWED_WORKSPACE_DIR>`), buka file config yang disebutkan dan isi nilai milikmu sendiri.
+2. Restart client atau reload MCP server dari **Additional Options (...) → MCP Servers / Customizations**.
 
 ## Bundles & Katalog
 
@@ -136,12 +140,13 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 
 | Perintah | Fungsi | Opsi |
 | --- | --- | --- |
+| `detect` | Deteksi client & lokasi config MCP yang tersedia (Antigravity/Claude/Cursor) | `--json` |
 | `list` | Tampilkan semua MCP server di katalog | `-c, --category <id>`, `--json` |
 | `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | `--json` |
 | `bundles` | Tampilkan semua paket bundle kurasi | `--json` |
 | `skills` | Tampilkan daftar skill bawaan di repo ini | `--json` |
-| `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
-| `install [server...]` | Gabungkan MCP terpilih ke `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
+| `install [server...]` | Gabungkan MCP terpilih ke config client (auto-detect; otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>` |
 | `update [server...]` | Sinkronkan entry terpasang dengan template terbaru (preview default; `--apply` menulis dengan backup `.bak`; nilai placeholder terisi dipertahankan kecuali `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
 | `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
@@ -164,6 +169,12 @@ node bin/cli.js install --bundle design-ui --dry-run
 
 # Install beberapa server spesifik saja
 node bin/cli.js install context7 playwright sqlite
+
+# Auto-detect tanpa --config, atau target client tertentu semua sekaligus
+node bin/cli.js detect
+node bin/cli.js install --bundle core-dev
+node bin/cli.js install --bundle core-dev --client auto
+node bin/cli.js install --bundle core-dev --client cursor
 
 # Targetkan file config kustom (misalnya Claude Desktop / Cursor)
 node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
@@ -218,6 +229,7 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 
 | Perintah | Bentuk JSON |
 | --- | --- |
+| `detect` | `{ clients: [{ id, name, configPath, configExists, detected, format }], detected: [id], envOverride, activeTarget, source }` |
 | `list` / `search` | Array objek server dari `catalog.json` (hasil kosong = `[]`) |
 | `bundles` | Objek `{ [namaBundle]: { description, servers } }` |
 | `skills` | Array `{ name, description }` |
@@ -233,12 +245,14 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 | Client / Scope | Lokasi Default |
 | --- | --- |
 | **Antigravity (Global — default CLI)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
-| **Override lewat ENV** | Set `NEBULA_MCP_CONFIG=/path/ke/mcp_config.json` |
+| **Override lewat ENV** | Set `NEBULA_MCP_CONFIG=/path/ke/mcp_config.json` (prioritas tertinggi di atas auto-detect) |
 | **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` · Linux: `~/.config/Claude/claude_desktop_config.json` |
 | **Claude Code** | User scope: `~/.claude.json` · Project: `.mcp.json` |
 | **Cursor** | Global: `~/.cursor/mcp.json` · Project: `.cursor/mcp.json` |
 | **VS Code** | Workspace: `.vscode/mcp.json` · User: jalankan *MCP: Open User Configuration* dari Command Palette |
 | **Codex** | `~/.codex/config.toml` |
+
+> **Auto-detect & auto-config:** perintah `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, dan `doctor` otomatis memakai config client yang terdeteksi bila `--config` tidak diberikan. Pakai `--client auto` pada `init`/`install` untuk menulis ke semua client yang terdeteksi, atau `--client <nama>` untuk memilih satu client. Nama client: `antigravity`, `claude-code`, `claude-desktop`, `claude` (Claude Code/Desktop terdeteksi), `cursor`.
 
 > Ekspor multi-client `node bin/cli.js export --all --out-dir <dir>` menulis nama file tetap: `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`. Ekspor menolak menimpa symlink atau menulis di luar direktori output. Untuk Claude/Cursor, file berisi `mcpServers` (Claude Desktop/Codex bisa langsung memakai isinya; untuk Claude Code/Cursor salin/merge entry sesuai lokasi di atas).
 

@@ -939,3 +939,101 @@ test("terminal colors respect TTY, FORCE_COLOR, and NO_COLOR", () => {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("detect and auto-config resolve Antigravity, Claude Code, and Cursor without --config", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-detect-test-"));
+  const isolatedEnv = (home, extra = {}) => {
+    const env = { ...process.env, HOME: home, USERPROFILE: home, ...extra };
+    for (const key of ["NEBULA_MCP_CONFIG", "AG_MCP_CONFIG", "NEBULA_SKILLS_DIR", "AG_SKILLS_DIR"]) delete env[key];
+    for (const [key, value] of Object.entries(extra)) env[key] = value;
+    return env;
+  };
+  try {
+    const home = path.join(tmp, "home");
+    fs.mkdirSync(path.join(home, ".cursor"), { recursive: true });
+    fs.writeFileSync(path.join(home, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: {} }, null, 2));
+
+    const detectJson = runCli("detect", "--json", { env: isolatedEnv(home) });
+    assert.equal(detectJson.status, 0);
+    const detected = JSON.parse(detectJson.stdout);
+    assert.deepEqual(detected.detected, ["cursor"]);
+    assert.equal(detected.source, "auto-detected");
+    assert.equal(detected.activeTarget.configPath, path.join(home, ".cursor", "mcp.json"));
+
+    const detectText = runCli("detect", { env: isolatedEnv(home) });
+    assert.equal(detectText.status, 0);
+    assert.match(detectText.stdout, /cursor\s+configured/);
+    assert.match(detectText.stdout, /Active target: .*\.cursor/);
+
+    // Default install auto-selects the only detected client (Cursor) without --config
+    const autoInstall = runCli("install", "context7", { env: isolatedEnv(home) });
+    assert.equal(autoInstall.status, 0);
+    assert.match(autoInstall.stdout, /Client: Cursor \(auto-detected\)/);
+    const cursorCfg = JSON.parse(fs.readFileSync(path.join(home, ".cursor", "mcp.json"), "utf8"));
+    assert.ok(cursorCfg.mcpServers.context7);
+
+    // Existing config wins over an empty client directory
+    const home2 = path.join(tmp, "home2");
+    fs.mkdirSync(home2, { recursive: true });
+    fs.writeFileSync(
+      path.join(home2, ".claude.json"),
+      JSON.stringify({ mcpServers: { existing: { command: "custom" } } }, null, 2)
+    );
+    fs.mkdirSync(path.join(home2, ".gemini"), { recursive: true });
+    const claudeInstall = runCli("install", "playwright", { env: isolatedEnv(home2) });
+    assert.equal(claudeInstall.status, 0);
+    assert.match(claudeInstall.stdout, /Client: Claude Code \(auto-detected\)/);
+    const claudeCfg = JSON.parse(fs.readFileSync(path.join(home2, ".claude.json"), "utf8"));
+    assert.ok(claudeCfg.mcpServers.existing);
+    assert.ok(claudeCfg.mcpServers.playwright);
+    assert.equal(fs.existsSync(path.join(home2, ".gemini", "config", "mcp_config.json")), false);
+
+    // --client auto installs into all detected clients; init supports it too
+    const home3 = path.join(tmp, "home3");
+    fs.mkdirSync(path.join(home3, ".gemini", "config"), { recursive: true });
+    fs.writeFileSync(path.join(home3, ".gemini", "config", "mcp_config.json"), JSON.stringify({ mcpServers: {} }, null, 2));
+    fs.mkdirSync(path.join(home3, ".cursor"), { recursive: true });
+    fs.writeFileSync(path.join(home3, ".cursor", "mcp.json"), JSON.stringify({ mcpServers: {} }, null, 2));
+
+    const allInstall = runCli("install", "fetch", "--client", "auto", { env: isolatedEnv(home3) });
+    assert.equal(allInstall.status, 0);
+    assert.match(allInstall.stdout, /\[1\/2\] Google Antigravity/);
+    assert.match(allInstall.stdout, /\[2\/2\] Cursor/);
+    const agCfg = JSON.parse(fs.readFileSync(path.join(home3, ".gemini", "config", "mcp_config.json"), "utf8"));
+    const curCfg = JSON.parse(fs.readFileSync(path.join(home3, ".cursor", "mcp.json"), "utf8"));
+    assert.ok(agCfg.mcpServers.fetch);
+    assert.ok(curCfg.mcpServers.fetch);
+
+    const initAll = runCli("init", "--yes", "--bundle", "3d-creative", "--client", "auto", { env: isolatedEnv(home3) });
+    assert.equal(initAll.status, 0);
+    const agAfter = JSON.parse(fs.readFileSync(path.join(home3, ".gemini", "config", "mcp_config.json"), "utf8"));
+    const curAfter = JSON.parse(fs.readFileSync(path.join(home3, ".cursor", "mcp.json"), "utf8"));
+    for (const cfg of [agAfter, curAfter]) {
+      assert.ok(cfg.mcpServers.blender);
+      assert.ok(cfg.mcpServers["3dsmax"]);
+      assert.ok(cfg.mcpServers.threejs);
+    }
+
+    // Explicit --client targets the named client even before its config exists
+    const home4 = path.join(tmp, "home4");
+    fs.mkdirSync(home4, { recursive: true });
+    const named = runCli("install", "time", "--client", "cursor", { env: isolatedEnv(home4) });
+    assert.equal(named.status, 0);
+    assert.ok(JSON.parse(fs.readFileSync(path.join(home4, ".cursor", "mcp.json"), "utf8")).mcpServers.time);
+
+    // ENV override still beats auto-detection
+    const overridePath = path.join(tmp, "override.json");
+    const beforeCursor = fs.readFileSync(path.join(home, ".cursor", "mcp.json"), "utf8");
+    const envInstall = runCli("install", "time", { env: isolatedEnv(home, { NEBULA_MCP_CONFIG: overridePath }) });
+    assert.equal(envInstall.status, 0);
+    assert.ok(JSON.parse(fs.readFileSync(overridePath, "utf8")).mcpServers.time);
+    assert.equal(fs.readFileSync(path.join(home, ".cursor", "mcp.json"), "utf8"), beforeCursor);
+
+    // --config and --client are mutually exclusive
+    const conflict = runCli("install", "time", "--config", overridePath, "--client", "cursor", { env: isolatedEnv(home) });
+    assert.notEqual(conflict.status, 0);
+    assert.match(conflict.stderr, /not both/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

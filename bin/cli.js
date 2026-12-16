@@ -42,6 +42,153 @@ const defaultSkillsDir = () =>
   path.join(os.homedir(), ".gemini", "config", "skills");
 const SKILLS_SRC = path.join(ROOT, "skills");
 
+const envConfigOverride = () => process.env.NEBULA_MCP_CONFIG || process.env.AG_MCP_CONFIG || null;
+
+function claudeDesktopConfigPath() {
+  const home = os.homedir();
+  if (process.platform === "darwin") {
+    return path.join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json");
+  }
+  if (process.platform === "win32") {
+    return path.join(process.env.APPDATA || path.join(home, "AppData", "Roaming"), "Claude", "claude_desktop_config.json");
+  }
+  return path.join(home, ".config", "Claude", "claude_desktop_config.json");
+}
+
+const CLIENT_DEFS = [
+  {
+    id: "antigravity",
+    name: "Google Antigravity",
+    aliases: ["agy", "gemini"],
+    configPath: () => path.join(os.homedir(), ".gemini", "config", "mcp_config.json"),
+    detectDir: () => path.join(os.homedir(), ".gemini"),
+  },
+  {
+    id: "claude-code",
+    name: "Claude Code",
+    aliases: ["claude"],
+    configPath: () => path.join(os.homedir(), ".claude.json"),
+    detectDir: () => path.join(os.homedir(), ".claude"),
+  },
+  {
+    id: "claude-desktop",
+    name: "Claude Desktop",
+    aliases: ["claude-desktop"],
+    configPath: claudeDesktopConfigPath,
+    detectDir: () => path.dirname(claudeDesktopConfigPath()),
+  },
+  {
+    id: "cursor",
+    name: "Cursor",
+    aliases: ["cursor"],
+    configPath: () => path.join(os.homedir(), ".cursor", "mcp.json"),
+    detectDir: () => path.join(os.homedir(), ".cursor"),
+  },
+];
+
+function detectClients() {
+  return CLIENT_DEFS.map((def) => {
+    const configPath = def.configPath();
+    const configExists = fs.existsSync(configPath);
+    const detected = configExists || fs.existsSync(def.detectDir());
+    return {
+      id: def.id,
+      name: def.name,
+      configPath,
+      configExists,
+      detected,
+      format: "mcpServers",
+    };
+  });
+}
+
+function resolveClientArg(value) {
+  const key = String(value || "").toLowerCase();
+  if (key === "auto") return { auto: true };
+  if (key === "claude") {
+    const claudeClients = detectClients().filter((c) => c.id === "claude-code" || c.id === "claude-desktop");
+    const picked =
+      claudeClients.find((c) => c.configExists) ||
+      claudeClients.find((c) => c.detected) ||
+      claudeClients.find((c) => c.id === "claude-code");
+    return { client: picked };
+  }
+  const def = CLIENT_DEFS.find((d) => d.id === key || d.aliases.includes(key));
+  if (!def) {
+    logError(
+      `Unknown client "${value}". Available: antigravity, claude-code, claude-desktop, claude, cursor, auto`
+    );
+    process.exit(1);
+  }
+  return { client: detectClients().find((c) => c.id === def.id) };
+}
+
+function makeTarget(client, source) {
+  return {
+    clientId: client?.id || null,
+    clientName: client?.name || "Custom config",
+    configPath: client?.configPath || defaultConfigPath(),
+    configExists: Boolean(client ? client.configExists : fs.existsSync(path.resolve(defaultConfigPath()))),
+    source,
+  };
+}
+
+function resolveConfigTargets(flags, { allowMultiple = false } = {}) {
+  if (flags.config && flags.client) {
+    logError("Use either --config <path> or --client <name>, not both.");
+    process.exit(1);
+  }
+  if (flags.config) {
+    const resolved = path.resolve(flags.config);
+    return {
+      source: "explicit",
+      targets: [{ clientId: null, clientName: "Custom config", configPath: resolved, configExists: fs.existsSync(resolved), source: "explicit" }],
+    };
+  }
+
+  if (flags.client) {
+    const parsed = resolveClientArg(flags.client);
+    if (parsed.auto) {
+      if (!allowMultiple) {
+        logError("--client auto is only supported by init and install. Use --client <name> or --config <path>.");
+        process.exit(1);
+      }
+      const detected = detectClients().filter((c) => c.detected);
+      if (detected.length > 0) {
+        return { source: "auto", targets: detected.map((c) => makeTarget(c, "auto-detected")) };
+      }
+      const fallback = detectClients().find((c) => c.id === "antigravity");
+      return { source: "auto", targets: [makeTarget(fallback, "default")] };
+    }
+    return { source: "client", targets: [makeTarget(parsed.client, "client")] };
+  }
+
+  const envPath = envConfigOverride();
+  if (envPath) {
+    const resolved = path.resolve(envPath);
+    return {
+      source: "env",
+      targets: [{ clientId: null, clientName: "ENV override", configPath: resolved, configExists: fs.existsSync(resolved), source: "env" }],
+    };
+  }
+
+  const clients = detectClients();
+  const existing = clients.find((c) => c.configExists) || clients.find((c) => c.detected);
+  if (existing) {
+    return { source: "auto-detected", targets: [makeTarget(existing, "auto-detected")] };
+  }
+  const fallback = clients.find((c) => c.id === "antigravity");
+  return { source: "default", targets: [makeTarget(fallback, "default")] };
+}
+
+function resolveConfigTarget(flags) {
+  return resolveConfigTargets(flags).targets[0];
+}
+
+function resolveConfigPath(flags) {
+  return resolveConfigTarget(flags).configPath;
+}
+
 function parseArgs(argv) {
   const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false };
   const positional = [];
@@ -78,13 +225,14 @@ function cmdHelp() {
   console.log(`nebula — ${PRODUCT} CLI
 
 Usage:
+  nebula detect [--json]
   nebula list [--category <id>] [--json]
   nebula search <query> [--json]
   nebula bundles [--json]
   nebula skills [--json]
-  nebula init [--bundle <name>] [--yes] [--dry-run] [--config <path>] [--skills-dir <path>]
-  nebula install <server...> [--force] [--dry-run] [--config <path>]
-  nebula install --bundle <name> [--force] [--dry-run] [--config <path>]
+  nebula init [--bundle <name>] [--yes] [--dry-run] [--client <name|auto>] [--config <path>] [--skills-dir <path>]
+  nebula install <server...> [--force] [--dry-run] [--client <name|auto>] [--config <path>]
+  nebula install --bundle <name> [--force] [--dry-run] [--client <name|auto>] [--config <path>]
   nebula update [server...] [--bundle <name> | --all] [--apply] [--force] [--dry-run] [--json] [--config <path>]
   nebula uninstall <server...> [--dry-run] [--config <path>]
   nebula uninstall --bundle <name> [--dry-run] [--config <path>]
@@ -179,6 +327,45 @@ function cmdSearch(args, flags) {
   }
 }
 
+function cmdDetect(flags) {
+  const clients = detectClients();
+  const envPath = envConfigOverride();
+  const active = resolveConfigTargets({});
+  const detectedIds = clients.filter((c) => c.detected).map((c) => c.id);
+  if (flags.json) {
+    const payload = {
+      clients,
+      detected: detectedIds,
+      envOverride: envPath || null,
+      activeTarget: active.targets[0],
+      source: active.source,
+    };
+    process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
+    return;
+  }
+  console.log("Detected MCP clients:");
+  for (const c of clients) {
+    const raw = c.configExists ? "configured" : c.detected ? "detected" : "not found";
+    const colored = c.configExists
+      ? paint(raw.padEnd(11), COLOR.green)
+      : c.detected
+      ? paint(raw.padEnd(11), COLOR.cyan)
+      : raw.padEnd(11);
+    console.log(`  - ${c.id.padEnd(15)} ${colored} ${c.configPath}`);
+  }
+  if (envPath) console.log(`ENV override: ${envPath}`);
+  const target = active.targets[0];
+  console.log(`\nActive target: ${target.configPath}`);
+  console.log(`  Client: ${target.clientName} (${active.source})`);
+  if (detectedIds.length === 0) {
+    console.log("  No existing client config detected; using default Antigravity path.");
+  }
+  console.log("\nAuto-config examples:");
+  console.log("  nebula install --bundle core-dev                  # auto-detect one client");
+  console.log("  nebula install --bundle core-dev --client auto    # all detected clients");
+  console.log("  nebula install --bundle core-dev --client cursor  # specific client");
+}
+
 function cmdBundles(flags) {
   if (flags.json) {
     process.stdout.write(JSON.stringify(bundlesData.bundles, null, 2) + "\n");
@@ -212,59 +399,71 @@ function cmdInstall(args, flags) {
     process.exit(1);
   }
 
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
-  let current = { mcpServers: {} };
-  const existed = fs.existsSync(targetPath);
-  if (existed) {
-    try {
-      current = JSON.parse(fs.readFileSync(targetPath, "utf8"));
-      if (!current.mcpServers || typeof current.mcpServers !== "object") current.mcpServers = {};
-    } catch (err) {
-      logError(`Refusing to overwrite invalid JSON at ${targetPath}: ${err.message}`);
-      process.exit(1);
+  const { targets } = resolveConfigTargets(flags, { allowMultiple: true });
+
+  for (let i = 0; i < targets.length; i++) {
+    const target = targets[i];
+    const targetPath = target.configPath;
+    const multiPrefix = targets.length > 1 ? `[${i + 1}/${targets.length}] ` : "";
+    let current = { mcpServers: {} };
+    const existed = fs.existsSync(targetPath);
+    if (existed) {
+      try {
+        current = JSON.parse(fs.readFileSync(targetPath, "utf8"));
+        if (!current.mcpServers || typeof current.mcpServers !== "object") current.mcpServers = {};
+      } catch (err) {
+        logError(`Refusing to overwrite invalid JSON at ${targetPath}: ${err.message}`);
+        process.exit(1);
+      }
     }
-  }
 
-  const added = [];
-  const skipped = [];
-  const placeholders = new Set();
+    const added = [];
+    const skipped = [];
+    const placeholders = new Set();
 
-  for (const id of selected) {
-    if (current.mcpServers[id] && !flags.force) {
-      skipped.push(id);
+    for (const id of selected) {
+      if (current.mcpServers[id] && !flags.force) {
+        skipped.push(id);
+        continue;
+      }
+      const entry = structuredClone(exampleConfig.mcpServers[id]);
+      current.mcpServers[id] = entry;
+      added.push(id);
+      for (const ph of findPlaceholders(entry)) placeholders.add(ph);
+    }
+
+    if (flags.dryRun) {
+      if (targets.length > 1) console.log(`${multiPrefix}${target.clientName} (${target.source})`);
+      console.log(`[dry-run] Target: ${targetPath}`);
+      console.log(`[dry-run] Would add/update: ${added.join(", ") || "(none)"}`);
+      if (skipped.length) console.log(`[dry-run] Would skip existing: ${skipped.join(", ")}`);
+      if (placeholders.size) {
+        console.log(`[dry-run] Placeholders to fill: ${[...placeholders].join(", ")}`);
+      }
+      if (i < targets.length - 1) console.log("");
       continue;
     }
-    const entry = structuredClone(exampleConfig.mcpServers[id]);
-    current.mcpServers[id] = entry;
-    added.push(id);
-    for (const ph of findPlaceholders(entry)) placeholders.add(ph);
-  }
 
-  if (flags.dryRun) {
-    console.log(`[dry-run] Target: ${targetPath}`);
-    console.log(`[dry-run] Would add/update: ${added.join(", ") || "(none)"}`);
-    if (skipped.length) console.log(`[dry-run] Would skip existing: ${skipped.join(", ")}`);
-    if (placeholders.size) {
-      console.log(`[dry-run] Placeholders to fill: ${[...placeholders].join(", ")}`);
+    if (added.length > 0) {
+      fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+      if (existed) fs.copyFileSync(targetPath, `${targetPath}.bak`);
+      fs.writeFileSync(targetPath, JSON.stringify(current, null, 2) + "\n", "utf8");
     }
-    return;
+
+    if (i > 0) console.log("");
+    if (targets.length > 1) console.log(`${multiPrefix}${target.clientName} (${target.source})`);
+    else if (target.source === "auto-detected") console.log(`Client: ${target.clientName} (auto-detected)`);
+    console.log(`Config: ${targetPath}`);
+    if (added.length) console.log(`Added/updated (${added.length}): ${added.join(", ")}`);
+    if (skipped.length) console.log(`Skipped existing (${skipped.length}, use --force to overwrite): ${skipped.join(", ")}`);
+    if (existed && added.length) console.log(`Backup saved: ${targetPath}.bak`);
+    if (placeholders.size) {
+      console.log(`\nAction needed — replace these placeholders in ${targetPath}:`);
+      for (const ph of placeholders) console.log(`  - ${ph}`);
+    }
   }
 
-  if (added.length > 0) {
-    fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    if (existed) fs.copyFileSync(targetPath, `${targetPath}.bak`);
-    fs.writeFileSync(targetPath, JSON.stringify(current, null, 2) + "\n", "utf8");
-  }
-
-  console.log(`Config: ${targetPath}`);
-  if (added.length) console.log(`Added/updated (${added.length}): ${added.join(", ")}`);
-  if (skipped.length) console.log(`Skipped existing (${skipped.length}, use --force to overwrite): ${skipped.join(", ")}`);
-  if (existed && added.length) console.log(`Backup saved: ${targetPath}.bak`);
-  if (placeholders.size) {
-    console.log(`\nAction needed — replace these placeholders in ${targetPath}:`);
-    for (const ph of placeholders) console.log(`  - ${ph}`);
-  }
-  console.log("\nRestart Antigravity or reload MCP Servers from Customizations.");
+  if (!flags.dryRun) console.log("\nRestart Antigravity or reload MCP Servers from Customizations.");
 }
 
 function isPlainObject(value) {
@@ -326,7 +525,7 @@ function cmdUpdate(args, flags) {
     }
   }
 
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   if (!fs.existsSync(targetPath)) {
     logError(`Config not found: ${targetPath}`);
     process.exit(1);
@@ -521,7 +720,7 @@ function cmdUninstall(args, flags) {
     process.exit(1);
   }
 
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   if (!fs.existsSync(targetPath)) {
     console.log(`Config not found: ${targetPath}`);
     console.log("Nothing to remove.");
@@ -561,7 +760,7 @@ function cmdUninstall(args, flags) {
 }
 
 function buildStatusReport(flags) {
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   const bundleSummary = (installedSet) => {
     const bundles = {};
     for (const [name, info] of Object.entries(bundlesData.bundles)) {
@@ -660,7 +859,7 @@ function entryKeys(value) {
 }
 
 function buildDiffReport(flags) {
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   const { data } = loadConfig(targetPath);
   const templateServers = exampleConfig.mcpServers || {};
   const actualServers = data.mcpServers || {};
@@ -710,7 +909,7 @@ function buildDiffReport(flags) {
 }
 
 function cmdDiff(flags) {
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   if (!fs.existsSync(targetPath)) {
     logError(`Config not found: ${targetPath}`);
     process.exit(1);
@@ -817,7 +1016,7 @@ function cmdValidate(flags) {
 
   // Target config (optional). Explicit --config failures are strict;
   // an invalid/default local config is only a warning so repo validation stays usable.
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   const explicitConfig = Boolean(flags.config);
   const targetStatus = explicitConfig ? "fail" : "warn";
   if (flags.repoOnly) {
@@ -1040,7 +1239,7 @@ function cmdExport(flags) {
     clients = [client];
   }
 
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath({ config: flags.config });
   const { exists, data } = loadConfig(targetPath);
   if (!exists) {
     logError(`Config not found: ${targetPath}`);
@@ -1156,16 +1355,24 @@ function parseServerSelection(input, servers) {
 }
 
 async function cmdInit(flags) {
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const { targets } = resolveConfigTargets(flags, { allowMultiple: true });
   const skillsTarget = path.resolve(flags.skillsDir || defaultSkillsDir());
-  const existing = loadConfig(targetPath);
-  const existingIds = Object.keys(existing.data.mcpServers).sort();
+  const targetInfos = targets.map((target) => {
+    const existing = loadConfig(target.configPath);
+    const existingIds = Object.keys(existing.data.mcpServers).sort();
+    return { ...target, existing, existingIds };
+  });
 
   console.log(`Nebula init — ${PRODUCT} v${pkg.version}`);
-  console.log(
-    `Target config: ${targetPath} (${existing.exists ? `exists, ${existingIds.length} server(s) installed` : "not created yet"})`
-  );
-  if (existingIds.length > 0) console.log(`Installed servers: ${existingIds.join(", ")}`);
+  for (const info of targetInfos) {
+    if (targetInfos.length > 1 || info.source === "auto-detected") {
+      console.log(`Client: ${info.clientName} (${info.source})`);
+    }
+    console.log(
+      `Target config: ${info.configPath} (${info.existing.exists ? `exists, ${info.existingIds.length} server(s) installed` : "not created yet"})`
+    );
+    if (info.existingIds.length > 0) console.log(`Installed servers: ${info.existingIds.join(", ")}`);
+  }
 
   const yes = flags.yes;
   const prompter = yes ? null : createPrompter();
@@ -1279,21 +1486,29 @@ async function cmdInit(flags) {
       }
     }
 
-    const toAdd = selectedIds.filter((id) => !Object.prototype.hasOwnProperty.call(existing.data.mcpServers, id));
-    const skipped = selectedIds.filter((id) => Object.prototype.hasOwnProperty.call(existing.data.mcpServers, id));
-    const placeholders = new Set();
-    for (const id of toAdd) {
-      for (const ph of findPlaceholders(exampleConfig.mcpServers[id])) placeholders.add(ph);
-    }
+    const targetPlans = targetInfos.map((info) => {
+      const toAdd = selectedIds.filter((id) => !Object.prototype.hasOwnProperty.call(info.existing.data.mcpServers, id));
+      const skipped = selectedIds.filter((id) => Object.prototype.hasOwnProperty.call(info.existing.data.mcpServers, id));
+      const placeholders = new Set();
+      for (const id of toAdd) {
+        for (const ph of findPlaceholders(exampleConfig.mcpServers[id])) placeholders.add(ph);
+      }
+      return { ...info, toAdd, skipped, placeholders };
+    });
     const skillNames = listBundledSkills().map((s) => s.name);
     const skillsToAdd = installSkills ? skillNames.filter((n) => !fs.existsSync(path.join(skillsTarget, n))) : [];
     const skillsSkip = installSkills ? skillNames.filter((n) => fs.existsSync(path.join(skillsTarget, n))) : [];
 
     console.log("\n=== Plan ===");
-    console.log(`Config target: ${targetPath}`);
-    console.log(`Servers to add (${toAdd.length}): ${toAdd.join(", ") || "(none)"}`);
-    if (skipped.length) console.log(`Servers skipped — already installed (${skipped.length}): ${skipped.join(", ")}`);
-    if (placeholders.size > 0) console.log(`Placeholders to fill: ${[...placeholders].join(", ")}`);
+    for (const plan of targetPlans) {
+      const suffix = targetPlans.length > 1 ? ` — ${plan.clientName}` : "";
+      console.log(`Config target: ${plan.configPath}${suffix}`);
+      console.log(`Servers to add (${plan.toAdd.length}): ${plan.toAdd.join(", ") || "(none)"}`);
+      if (plan.skipped.length) {
+        console.log(`Servers skipped — already installed (${plan.skipped.length}): ${plan.skipped.join(", ")}`);
+      }
+      if (plan.placeholders.size > 0) console.log(`Placeholders to fill: ${[...plan.placeholders].join(", ")}`);
+    }
     if (installSkills) {
       console.log(`Skills target: ${skillsTarget}`);
       console.log(`Skills to install (${skillsToAdd.length}): ${skillsToAdd.join(", ") || "(none)"}`);
@@ -1323,7 +1538,9 @@ async function cmdInit(flags) {
   }
 
   if (selectedIds.length > 0) {
-    cmdInstall(selectedIds, { force: false, dryRun: false, bundle: null, config: targetPath });
+    for (const info of targetInfos) {
+      cmdInstall(selectedIds, { force: false, dryRun: false, bundle: null, config: info.configPath });
+    }
   }
   if (installSkills) {
     const skillNames = listBundledSkills().map((s) => s.name);
@@ -1339,7 +1556,7 @@ async function cmdInit(flags) {
 }
 
 function cmdDoctor(flags) {
-  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const targetPath = resolveConfigPath(flags);
   const tools = {};
   for (const tool of ["node", "npx", "python", "uvx", "git", "ffmpeg"]) {
     const verFlag = tool === "ffmpeg" ? "-version" : "--version";
@@ -1379,6 +1596,7 @@ else if (flags.help || cmd === "help") cmdHelp();
 else if (cmd === "list") cmdList(flags);
 else if (cmd === "search") cmdSearch(args, flags);
 else if (cmd === "bundles") cmdBundles(flags);
+else if (cmd === "detect") cmdDetect(flags);
 else if (cmd === "skills") cmdSkills(flags);
 else if (cmd === "init") await cmdInit(flags);
 else if (cmd === "install") cmdInstall(args, flags);
