@@ -39,7 +39,7 @@ What is included:
 - **2 Bundled Skills:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — ready-to-use motion-craft guidelines for kinetic typography, dynamic word-highlighted captions, bento-grid infographics, and 3D explainer clips without opening After Effects or CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — image-first UI workflow (set direction → generate/lock straight-on target UI image → implement 1:1 with real code → screenshot & fix visual diffs) locally with zero paid MCP dependencies.
-- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — search servers, run environment diagnostics (`doctor`), install/uninstall selected servers or bundles in `mcp_config.json` (auto `.bak` backups), inspect status & placeholders (`status`), validate data (`validate`), export to Claude/Cursor/VS Code/Codex (`export`), and install skills via `install-skill`.
+- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — `init` wizard (pick a bundle or servers per category, optionally install skills), search & environment diagnostics (`doctor`), install/uninstall servers or bundles in `mcp_config.json` (auto `.bak` backups), inspect status & placeholders (`status`), validate data (`validate`), export to Claude/Cursor/VS Code/Codex (`export`), install skills via `install-skill`, plus `--json` output for automation and `NO_COLOR`-friendly terminal colors.
 
 Example workflows once configured:
 
@@ -60,6 +60,7 @@ git clone https://github.com/wawazer/Nebula-mcp-suite.git
 cd Nebula-mcp-suite
 node bin/cli.js doctor
 node bin/cli.js init
+# (optional without the wizard:)
 node bin/cli.js install --bundle core-dev
 
 # Option B: Run directly via npx from GitHub
@@ -135,18 +136,18 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 
 | Command | Description | Options |
 | --- | --- | --- |
-| `list` | List all MCP servers in the catalog | `-c, --category <id>` |
-| `search <query>` | Search servers by name, summary, or tag | — |
-| `bundles` | Show all curated starter bundles | — |
-| `skills` | List built-in agent skills in this repository | — |
+| `list` | List all MCP servers in the catalog | `-c, --category <id>`, `--json` |
+| `search <query>` | Search servers by name, summary, or tag | `--json` |
+| `bundles` | Show all curated starter bundles | `--json` |
+| `skills` | List built-in agent skills in this repository | `--json` |
 | `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
 | `install [server...]` | Merge selected servers into `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
 | `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
-| `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--config <path>` |
-| `validate` | Validate catalog/bundle/example sync plus the target config file | `--repo-only`, `--config <path>` |
-| `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--config <path>`, `-o, --out <path>` |
-| `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--config <path>` |
+| `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--json`, `--config <path>` |
+| `validate` | Validate catalog/bundle/example sync plus the target config file | `--json`, `--repo-only`, `--config <path>` |
+| `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--json`, `--config <path>`, `-o, --out <path>` |
+| `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--json`, `--config <path>` |
 | `version` | Print the Nebula MCP Suite version | `-v, --version` |
 
 ### Usage Examples
@@ -174,6 +175,11 @@ node bin/cli.js validate --repo-only
 node bin/cli.js init
 node bin/cli.js init --yes --bundle 3d-creative --dry-run
 
+# Machine-readable JSON output for scripting/automation
+node bin/cli.js list --category design-ui --json
+node bin/cli.js status --json
+node bin/cli.js validate --json --repo-only
+
 # Export the same config to other clients
 node bin/cli.js export --client vscode --out ./.vscode/mcp.json
 node bin/cli.js export --client codex --out ~/.codex/config.toml
@@ -184,6 +190,22 @@ node bin/cli.js uninstall --bundle motion-video --dry-run
 ```
 
 > **Safe by default:** `install` **skips** servers already present in your `mcp_config.json` so existing API keys are never overwritten. Pass `--force` only when you intentionally want to replace an entry.
+
+> **Terminal colors:** `PASS/FAIL/SKIP/WARN`, `ready/needs values/custom`, and error messages are colored when stdout is a TTY. Set `NO_COLOR=1` to disable colors, or `FORCE_COLOR=1` to force colors on non-TTY output. `--json` mode always emits clean JSON without color codes.
+
+### `--json` Mode
+
+All report commands support `--json` (stdout is valid JSON only, errors go to stderr, non-zero exit on failure):
+
+| Command | JSON Shape |
+| --- | --- |
+| `list` / `search` | Array of server objects from `catalog.json` (no match = `[]`) |
+| `bundles` | Object `{ [bundleName]: { description, servers } }` |
+| `skills` | Array of `{ name, description }` |
+| `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
+| `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
+| `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
+| `export` | Envelope `{ client, format, servers, out, content }` |
 
 ## MCP Config Locations
 

@@ -160,7 +160,7 @@ test("validate checks repo data and target config status", () => {
     assert.match(okRes.stdout, /PASS  Catalog: 39 servers/);
     assert.match(okRes.stdout, /PASS  Example config: 39 entries/);
     assert.match(okRes.stdout, /PASS  Bundles: 7 bundles/);
-    assert.match(okRes.stdout, /SKIP  Target config not found/);
+    assert.match(okRes.stdout, /SKIP  Target config: not found/);
     assert.match(okRes.stdout, /Summary: 4 pass, 0 fail, 1 skip, 0 warning/);
     assert.match(okRes.stdout, /Validation passed/);
 
@@ -439,6 +439,216 @@ test("init interactive supports bundle/skills, category picker, cancel, invalid 
     assert.equal(res6.status, 0);
     assert.match(res6.stdout, /Cancelled\. No changes made\./);
     assert.equal(fs.existsSync(cfg6), false);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("--json emits machine-readable JSON for list, search, bundles, skills, and doctor", () => {
+  const listRes = runCli("list", "--json");
+  assert.equal(listRes.status, 0);
+  const all = JSON.parse(listRes.stdout);
+  assert.equal(all.length, 39);
+  assert.ok(all.every((s) => s.id && s.category && Array.isArray(s.tags)));
+
+  const filtered = JSON.parse(runCli("list", "--category", "design-ui", "--json").stdout);
+  assert.equal(filtered.length, 5);
+  assert.ok(filtered.every((s) => s.category === "design-ui"));
+  const badCategory = runCli("list", "--category", "nope", "--json");
+  assert.notEqual(badCategory.status, 0);
+  assert.equal(badCategory.stdout, "");
+
+  const searchRes = runCli("search", "figma", "--json");
+  assert.equal(searchRes.status, 0);
+  const hits = JSON.parse(searchRes.stdout);
+  assert.ok(hits.some((s) => s.id === "cursor-talk-to-figma"));
+  assert.deepEqual(JSON.parse(runCli("search", "zzzz-no-match", "--json").stdout), []);
+  assert.notEqual(runCli("search", "--json").status, 0);
+
+  const bundlesRes = runCli("bundles", "--json");
+  assert.equal(bundlesRes.status, 0);
+  const bundles = JSON.parse(bundlesRes.stdout);
+  assert.equal(Object.keys(bundles).length, 7);
+  assert.deepEqual(bundles["3d-creative"].servers, ["blender", "3dsmax", "threejs"]);
+
+  const skillsRes = runCli("skills", "--json");
+  assert.equal(skillsRes.status, 0);
+  const skills = JSON.parse(skillsRes.stdout);
+  assert.deepEqual(skills.map((s) => s.name).sort(), ["nebula-image-first-ui", "nebula-motion"]);
+  assert.ok(skills.every((s) => typeof s.description === "string" && s.description.length > 0));
+
+  const docRes = runCli("doctor", "--json");
+  assert.equal(docRes.status, 0);
+  const doc = JSON.parse(docRes.stdout);
+  assert.equal(doc.product, "Nebula MCP Suite");
+  assert.equal(doc.version, "1.0.0");
+  assert.equal(doc.catalogServers, 39);
+  assert.equal(doc.curatedBundles, 7);
+  assert.equal(doc.bundledSkills, 2);
+  assert.equal(typeof doc.configPath, "string");
+  assert.equal(typeof doc.configExists, "boolean");
+  assert.ok("node" in doc.tools && typeof doc.tools.node === "string");
+});
+
+test("--json works for status, validate, and export with clean stdout", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-json-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+
+    const missingStatus = runCli("status", "--json", "--config", cfgPath);
+    assert.equal(missingStatus.status, 0);
+    const missing = JSON.parse(missingStatus.stdout);
+    assert.equal(missing.exists, false);
+    assert.equal(missing.configPath, cfgPath);
+    assert.deepEqual(missing.installed, []);
+    assert.equal(missing.summary.catalog, 39);
+    assert.equal(missing.bundles["core-dev"].total, 7);
+
+    const installed = runCli("install", "figma", "playwright", "--config", cfgPath);
+    assert.equal(installed.status, 0);
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    cfg.mcpServers["my-custom"] = { command: "node", args: ["custom.js"] };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    const statusRes = runCli("status", "--json", "--config", cfgPath);
+    assert.equal(statusRes.status, 0);
+    const status = JSON.parse(statusRes.stdout);
+    assert.equal(status.exists, true);
+    assert.deepEqual(status.summary, { ready: 1, needsValues: 1, custom: 1, installed: 3, catalog: 39 });
+    assert.deepEqual(status.installed.map((i) => [i.id, i.status]), [
+      ["figma", "needs-values"],
+      ["my-custom", "custom"],
+      ["playwright", "ready"],
+    ]);
+    assert.deepEqual(status.placeholders, ["<YOUR_FIGMA_API_KEY>"]);
+    assert.deepEqual(status.bundles["design-ui"], { installed: 2, total: 5 });
+
+    const brokenCfg = path.join(tmp, "broken.json");
+    fs.writeFileSync(brokenCfg, "{ broken");
+    const brokenStatus = runCli("status", "--json", "--config", brokenCfg);
+    assert.notEqual(brokenStatus.status, 0);
+    assert.equal(brokenStatus.stdout, "");
+    assert.match(brokenStatus.stderr, /Invalid JSON/);
+
+    // validate --json ok + checks
+    const validateOk = runCli("validate", "--json", "--config", cfgPath);
+    assert.equal(validateOk.status, 0);
+    const vOk = JSON.parse(validateOk.stdout);
+    assert.equal(vOk.ok, true);
+    assert.equal(vOk.summary.pass, 5);
+    assert.equal(vOk.summary.fail, 0);
+    assert.ok(vOk.checks.some((c) => c.name === "Target config" && c.status === "pass"));
+    assert.ok(vOk.checks.every((c) => ["pass", "fail", "skip", "warn"].includes(c.status)));
+
+    const validateFail = runCli("validate", "--json", "--config", brokenCfg);
+    assert.notEqual(validateFail.status, 0);
+    const vFail = JSON.parse(validateFail.stdout);
+    assert.equal(vFail.ok, false);
+    assert.equal(vFail.summary.fail, 1);
+    assert.ok(vFail.checks.some((c) => c.name === "Target config" && c.status === "fail"));
+
+    const validateWarn = runCli("validate", "--json", {
+      env: { ...process.env, NEBULA_MCP_CONFIG: brokenCfg },
+    });
+    assert.equal(validateWarn.status, 0);
+    const vWarn = JSON.parse(validateWarn.stdout);
+    assert.equal(vWarn.ok, true);
+    assert.equal(vWarn.summary.warning, 1);
+    assert.ok(vWarn.checks.some((c) => c.name === "Target config" && c.status === "warn"));
+
+    const validateRepoOnly = runCli("validate", "--json", "--repo-only");
+    assert.equal(validateRepoOnly.status, 0);
+    assert.ok(JSON.parse(validateRepoOnly.stdout).checks.some((c) => c.status === "skip"));
+
+    // export --json envelope
+    const exportJson = runCli("export", "--client", "codex", "--json", "--config", cfgPath);
+    assert.equal(exportJson.status, 0);
+    const env = JSON.parse(exportJson.stdout);
+    assert.equal(env.client, "codex");
+    assert.equal(env.format, "toml");
+    assert.equal(env.servers, 3);
+    assert.equal(env.out, null);
+    assert.match(env.content, /\[mcp_servers\.figma\]/);
+
+    const outPath = path.join(tmp, "vscode.json");
+    const exportOut = runCli("export", "--client", "vscode", "--json", "--config", cfgPath, "--out", outPath);
+    assert.equal(exportOut.status, 0);
+    const envOut = JSON.parse(exportOut.stdout);
+    assert.equal(envOut.format, "json");
+    assert.equal(envOut.out, outPath);
+    assert.equal(JSON.parse(envOut.content).servers.figma.type, "stdio");
+    assert.equal(fs.existsSync(outPath), true);
+
+    // JSON output must stay clean even when colors are forced
+    const coloredJson = runCli("list", "--json", {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.equal(coloredJson.status, 0);
+    assert.equal(coloredJson.stdout.includes("\x1b["), false);
+    assert.equal(JSON.parse(coloredJson.stdout).length, 39);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("terminal colors respect TTY, FORCE_COLOR, and NO_COLOR", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-color-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+    runCli("install", "figma", "playwright", "--config", cfgPath);
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    cfg.mcpServers["my-custom"] = { command: "node" };
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2));
+
+    // Non-TTY default: no ANSI escapes
+    const plainValidate = runCli("validate", "--repo-only");
+    assert.equal(plainValidate.stdout.includes("\x1b["), false);
+    const plainStatus = runCli("status", "--config", cfgPath);
+    assert.equal(plainStatus.stdout.includes("\x1b["), false);
+
+    // FORCE_COLOR enables ANSI escapes
+    const coloredValidate = runCli("validate", "--config", cfgPath, {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.match(coloredValidate.stdout, /\x1b\[32mPASS\x1b\[0m/);
+    const coloredFail = runCli("validate", "--config", path.join(tmp, "missing.json"), {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.match(coloredFail.stdout, /\x1b\[36mSKIP\x1b\[0m/);
+    const brokenPath = path.join(tmp, "broken.json");
+    fs.writeFileSync(brokenPath, "{ broken");
+    const coloredWarn = runCli("validate", {
+      env: { ...process.env, FORCE_COLOR: "1", NEBULA_MCP_CONFIG: brokenPath },
+    });
+    assert.match(coloredWarn.stdout, /\x1b\[33mWARN\x1b\[0m/);
+    const coloredError = runCli("validate", "--config", brokenPath, {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.match(coloredError.stdout, /\x1b\[31mFAIL\x1b\[0m/);
+
+    const coloredStatus = runCli("status", "--config", cfgPath, {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.match(coloredStatus.stdout, /\x1b\[32mready\x1b\[0m/);
+    assert.match(coloredStatus.stdout, /\x1b\[33mneeds values: <YOUR_FIGMA_API_KEY>\x1b\[0m/);
+    assert.match(coloredStatus.stdout, /\x1b\[36mcustom \(not in catalog\)\x1b\[0m/);
+
+    // Error messages are colored too
+    const coloredErr = runCli("install", "does-not-exist", "--config", cfgPath, {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.notEqual(coloredErr.status, 0);
+    assert.match(coloredErr.stderr, /\x1b\[31mUnknown server\(s\): does-not-exist\x1b\[0m/);
+
+    // NO_COLOR overrides FORCE_COLOR/TTY
+    const noColorValidate = runCli("validate", "--config", cfgPath, {
+      env: { ...process.env, FORCE_COLOR: "1", NO_COLOR: "1" },
+    });
+    assert.equal(noColorValidate.stdout.includes("\x1b["), false);
+    const noColorStatus = runCli("status", "--config", cfgPath, {
+      env: { ...process.env, FORCE_COLOR: "1", NO_COLOR: "1" },
+    });
+    assert.equal(noColorStatus.stdout.includes("\x1b["), false);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

@@ -7,8 +7,9 @@
 ## 1. Ringkasan Produk
 
 - **Nama Paket:** `nebula-mcp-suite` (CLI binary: `nebula`)
-- **Versi Baseline Saat Ini:** `1.0.0`
-- **Target Rilis Pengembangan:** `1.1.0` → `1.2.0` → `1.3.0`
+- **Versi Paket Saat Ini:** `1.0.0` *(fitur v1.1.0 sudah diimplementasikan di working tree; naikkan versi ke `1.1.0` saat rilis)*
+- **Status Pengembangan:** ✅ v1.1.0 selesai (13/13 test lulus) · ▶️ fokus berikutnya **v1.2.0** · ⏳ v1.3.0
+- **Target Rilis Pengembangan:** `1.1.0` (siap rilis) → `1.2.0` → `1.3.0`
 - **Lisensi:** MIT (turunan/rebranding dari `AdhaRafi/antigravity-mcp-starter-pack`)
 - **Runtime:** Node.js `>= 20.0.0` (ES Modules, **0 dependency eksternal**)
 - **Tujuan Utama:** Katalog kurasi **39 MCP Server**, **7 Curated Bundles**, **2 Bundled Agent Skills**, dan CLI installer zero-dependency untuk **Google Antigravity** (kompatibel dengan Claude Code/Desktop, Cursor, VS Code, Codex, dan MCP client standar lainnya).
@@ -30,7 +31,17 @@
 
 ---
 
-## 3. Baseline Saat Ini (v1.0.0)
+## 3. Baseline Saat Ini (fitur v1.1.0 di atas paket `1.0.0`)
+
+### Status Implementasi v1.1.0
+
+| Fitur | Status | Bukti |
+| --- | :---: | --- |
+| 1.1 `nebula init` (interaktif & `--yes --bundle`) | ✅ | 2 test (`init --yes`, `init interactive`) |
+| 1.2 `--json` (list/search/bundles/skills/status/validate/doctor/export) | ✅ | 2 test (`--json` report, `--json` status/validate/export) |
+| 1.3 `validate` terpisah (`--repo-only`, strict vs warning) | ✅ | test `validate checks repo data and target config status` |
+| 1.4 Output warna (`NO_COLOR`/`FORCE_COLOR`/TTY) | ✅ | test `terminal colors respect TTY, FORCE_COLOR, and NO_COLOR` |
+| Total test suite `node --test` | ✅ | **13 test lulus** (Node v26.15.0) |
 
 ### Peta File Penting (Single Source of Truth)
 
@@ -42,7 +53,7 @@
 | `mcp_config.example.json` | Template konfigurasi MCP bersih (100% bebas secret/API key/path pribadi; placeholder `<UPPER_SNAKE_CASE>`). |
 | `skills/nebula-motion/SKILL.md` | Skill `/nebula-motion` — workflow video animasi & motion graphics. |
 | `skills/nebula-image-first-ui/SKILL.md` | Skill `/nebula-image-first-ui` — workflow UI 4 langkah (*set direction → lock target image → 1:1 code → render & compare*). |
-| `tests/cli.test.js` | Test suite `node:test` (saat ini **10 test lulus** via `node --test`). |
+| `tests/cli.test.js` | Test suite `node:test` (saat ini **13 test lulus** via `node --test`). |
 | `README.md` / `README.en.md` | Dokumentasi utama (ID & EN). |
 | `CATALOG.md` | Tabel lengkap 39 MCP server. |
 | `SECURITY.md` | Kebijakan keamanan secret/API key & panduan fork aman. |
@@ -50,10 +61,10 @@
 
 ### Perintah CLI yang Sudah Ada
 
-1. `nebula list [--category <id>]`
-2. `nebula search <query>`
-3. `nebula bundles`
-4. `nebula skills`
+1. `nebula list [--category <id>] [--json]`
+2. `nebula search <query> [--json]`
+3. `nebula bundles [--json]`
+4. `nebula skills [--json]`
 5. `nebula init [--bundle <name>] [--yes] [--dry-run] [--config <path>] [--skills-dir <path>]`
    - Wizard interaktif (mode bundle / pilih server per kategori, opsi pasang skill, ringkasan + konfirmasi); `--yes --bundle <name>` untuk non-interaktif; aman untuk EOF/non-TTY dan Ctrl+C.
 6. `nebula install <server...> | --bundle <name> [--force] [--dry-run] [--config <path>]`
@@ -61,34 +72,35 @@
 7. `nebula uninstall <server...> | --bundle <name> [--dry-run] [--config <path>]` (alias `remove`, `rm`)
    - Hapus entry terpilih, backup `.bak`, laporkan server yang memang belum terpasang.
 8. `nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]`
-9. `nebula status [--config <path>]` (alias `audit`)
+9. `nebula status [--json] [--config <path>]` (alias `audit`)
    - Ringkasan server terpasang, status `ready` / `needs values` / `custom`, placeholder tersisa, cakupan bundle.
-10. `nebula validate [--repo-only] [--config <path>]`
+10. `nebula validate [--json] [--repo-only] [--config <path>]`
     - Validasi repo (versi, katalog, contoh config + deteksi pola secret, integritas bundle) dan config target. Ringkasan `pass/fail/skip/warning`; config target eksplisit (`--config`) bersifat strict, sedangkan config default yang rusak hanya `WARN` (exit 0). `--repo-only` melewati pengecekan config target.
-11. `nebula export --client <claude|cursor|vscode|codex> [--config <path>] [--out <path>]`
-    - Ekspor ke format Claude/Cursor (`mcpServers`), VS Code (`servers` + `type`), Codex (TOML `[mcp_servers.*]`).
-12. `nebula doctor [--config <path>]`
+11. `nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path>]`
+    - Ekspor ke format Claude/Cursor (`mcpServers`), VS Code (`servers` + `type`), Codex (TOML `[mcp_servers.*]`). Dengan `--json`, stdout berupa envelope `{ client, format, servers, out, content }`.
+12. `nebula doctor [--json] [--config <path>]`
 13. `nebula version` / `-v, --version`
+
+> Semua perintah read-only/report (`list`, `search`, `bundles`, `skills`, `status`, `validate`, `export`, `doctor`) mendukung `--json` dengan stdout JSON bersih (error tetap ke stderr, exit non-zero). Output teks memakai warna ANSI saat TTY; `NO_COLOR=1` mematikan, `FORCE_COLOR=1` memaksa warna non-TTY.
 
 ### Resolusi Path Default & Environment Variable
 - **Config MCP default:** `NEBULA_MCP_CONFIG` → fallback `AG_MCP_CONFIG` → `~/.gemini/config/mcp_config.json`
 - **Direktori Skills default:** `NEBULA_SKILLS_DIR` → fallback `AG_SKILLS_DIR` → `~/.gemini/config/skills`
 
 ### Celah & Kendala yang Diketahui
-- **Belum ada output `--json`:** sulit diotomasi/script tanpa parsing teks bebas (rencana v1.1.0 — 1.2).
-- **Output terminal belum berwarna/rapi:** belum ada dukungan ANSI/`NO_COLOR` (rencana v1.1.0 — 1.4).
 - **Belum ada pembaruan template:** jika `mcp_config.example.json` berubah di versi baru, belum ada perintah untuk sinkronisasi/diff entry terpasang (rencana v1.2.0).
 - **Belum ada CI & validasi dokumentasi:** jumlah server/bundle di README/CATALOG belum dicek otomatis; belum ada GitHub Actions; belum ada `CHANGELOG.md`/`CONTRIBUTING.md` (rencana v1.3.0).
-- **Cakupan test masih terbatas:** 10 test lulus, belum menguji `--json`, validasi dokumen, dan export semua client sekaligus.
+- **Cakupan test masih terbatas:** 13 test lulus, belum menguji validasi dokumen dan export semua client sekaligus.
 - **Katalog/skill masih bisa diperluas:** 39 server, 7 bundle, 2 skill; dibutuhkan proses kontribusi yang tervalidasi.
-- *(Selesai di v1.1.0)* Wizard `init` dan pemisahan semantik `validate` (`--repo-only`, warning vs strict) sudah diimplementasikan.
+- *(Selesai di v1.1.0)* `init`, `--json` untuk seluruh perintah report, pemisahan semantik `validate`, dan output berwarna ramah `NO_COLOR`/`FORCE_COLOR` sudah diimplementasikan dan dites.
 
 ---
 
 ## 4. Rencana Pengembangan (Roadmap)
 
-### Fase 1 — v1.1.0: CLI UX & Otomasi
+### Fase 1 — v1.1.0: CLI UX & Otomasi ✅ SELESAI
 **Tujuan:** Mempermudah pengguna baru dan membuat CLI ramah skrip/CI.
+**Status fase:** seluruh sub-fitur (1.1–1.4) selesai dan dites; sisa hanya menaikkan nomor versi paket + badge saat rilis.
 
 #### 1.1 `nebula init` (Interactive Wizard)
 - Sintaks: `nebula init [--config <path>] [--skills-dir <path>] [--bundle <name>] [--dry-run] [--yes]`
@@ -115,8 +127,9 @@
   - `status --json` mengeluarkan `{ configPath, exists, installed: [{ id, status, placeholders }], bundles: {...} }`.
   - `list/search` mengeluarkan array/objek sesuai data `catalog.json`.
 - Acceptance criteria:
-  - [ ] Semua perintah di atas menghasilkan JSON yang bisa di-`JSON.parse`.
-  - [ ] Perilaku default (tanpa `--json`) tidak berubah.
+  - [x] Semua perintah di atas menghasilkan JSON yang bisa di-`JSON.parse`.
+  - [x] Perilaku default (tanpa `--json`) tidak berubah.
+- **Status:** ✅ Selesai (v1.1.0) — `list`, `search`, `bundles`, `skills`, `status`, `validate`, `doctor`, dan `export` (envelope `{ client, format, servers, out, content }`).
 
 #### 1.3 Perbaikan Semantik `validate`
 - Pisahkan validasi menjadi:
@@ -127,27 +140,42 @@
 - **Status:** ✅ Selesai (v1.1.0) — `--repo-only`, ringkasan `pass/fail/skip/warning`, config default rusak = `WARN` (exit 0), `--config` eksplisit tetap strict. Bagian `--json` dikerjakan di 1.2.
 
 #### 1.4 Output Ramah Terminal
-- Warna ANSI opsional untuk status `PASS/FAIL/SKIP`, status `ready/needs values/custom`, dan pesan error.
+- Warna ANSI opsional untuk status `PASS/FAIL/SKIP/WARN`, status `ready/needs values/custom`, dan pesan error.
 - Hormati `NO_COLOR=1` dan non-TTY (tanpa escape code saat dipipe).
+- Dukung `FORCE_COLOR=1` untuk memaksa warna pada output non-TTY (berguna untuk demo/log); `NO_COLOR` selalu menang.
+- Mode `--json` tidak pernah menyisipkan kode ANSI.
 - Tanpa dependency eksternal.
+- **Status:** ✅ Selesai (v1.1.0) — diuji via test warna (TTY/`FORCE_COLOR`/`NO_COLOR`).
 
 ---
 
-### Fase 2 — v1.2.0: Siklus Hidup Config & Dukungan Client
+### Fase 2 — v1.2.0: Siklus Hidup Config & Dukungan Client ▶️ BERIKUTNYA
 **Tujuan:** Memudahkan config yang sudah berjalan tetap sinkron dengan template dan makin banyak client.
 
 #### 2.1 `nebula update [server... | --all]`
 - Membandingkan entry di config target dengan `mcp_config.example.json` dan menampilkan diff ringkas (field berubah).
 - Mode default: hanya menampilkan entry yang berbeda/ketinggalan; `--apply` menulis pembaruan untuk entry yang dipilih dengan backup `.bak`.
 - Tidak menimpa nilai placeholder yang sudah diisi pengguna kecuali `--force`.
+- Acceptance criteria:
+  - [ ] Tanpa `--apply` tidak mengubah file apa pun.
+  - [ ] `--apply` membuat backup `.bak` dan mempertahankan nilai terisi (API key/placeholder yang sudah diganti) kecuali `--force`.
+  - [ ] Mendukung `--bundle <name>` dan `--json` untuk ringkasan perubahan.
 
 #### 2.2 `nebula diff [--config <path>]`
 - Menampilkan perbedaan entry config target vs template: `unchanged`, `modified`, `missing-in-template`, `missing-in-config`, dan placeholder yang belum diisi.
+- Acceptance criteria:
+  - [ ] Output teks ringkas per server + ringkasan jumlah tiap status.
+  - [ ] `--json` mengeluarkan daftar terstruktur `{ id, status, changedFields? }`.
+  - [ ] Exit code 0 meski ada perbedaan; error hanya untuk config target rusak.
 
 #### 2.3 Perluasan `export`
 - Dukung `--all` atau `--out-dir <dir>` untuk menghasilkan file untuk semua client sekaligus (`claude`, `cursor`, `vscode`, `codex`).
 - Validasi client alias dan dokumentasi lokasi default tiap client di README.
 - (Opsional) `export --client vscode --inputs` untuk menghasilkan blok `inputs` VS Code bagi placeholder sensitif.
+- Acceptance criteria:
+  - [ ] `--out-dir` menulis file terpisah per client dengan nama yang terdokumentasi (mis. `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`).
+  - [ ] `--json` tetap mengembalikan envelope/daftar hasil yang bisa diparse (termasuk mode `--out-dir`/`--all`).
+  - [ ] Tidak menimpa file di luar direktori output yang dituju.
 
 #### 2.4 `nebula doctor --verbose` (opsional)
 - Menampilkan path config/skills efektif, sumber environment variable yang dipakai, dan ringkasan `status` singkat.
@@ -211,11 +239,11 @@
 
 | Milestone | Fokus | Prioritas | Definisi Selesai |
 | --- | --- | --- | --- |
-| **v1.1.0** | `init`, `--json`, validate terpisah, output terminal | P0 | Semua acceptance criteria Fase 1 terpenuhi, test lulus, README ID/EN + PRD diperbarui |
-| **v1.2.0** | `update`, `diff`, perluasan `export` | P1 | Perintah berfungsi dengan backup & test; dokumentasi client diperbarui |
+| **v1.1.0** | `init`, `--json`, validate terpisah, output terminal | P0 | ✅ Selesai — semua acceptance criteria Fase 1 terpenuhi, 13 test lulus, README ID/EN + PRD diperbarui *(tinggal bump versi paket/badge saat rilis)* |
+| **v1.2.0** | `update`, `diff`, perluasan `export` | P1 | ▶️ Berikutnya — perintah berfungsi dengan backup & test; dokumentasi client diperbarui |
 | **v1.3.0** | Validasi dokumen, konten baru, CI & rilis | P1/P2 | CI hijau di Node 20/22/24, `validate` cek dokumen, CHANGELOG/CONTRIBUTING ada |
 
-**Urutan eksekusi yang disarankan:** 1.3 (pisahkan validate + `--repo-only`) → 1.1 (`init --yes` dulu, lalu interaktif) → 1.2 (`--json`) → 2.2 (`diff`) → 2.1 (`update`) → 3.1/3.4 (CI + validasi dokumen) → 2.3/3.2/3.3.
+**Urutan eksekusi berikutnya (v1.2.0):** 2.2 `diff` → 2.1 `update` → 2.3 `export --all/--out-dir` → (opsional) 2.4 `doctor --verbose` → lanjut 3.1/3.4 (validasi dokumen + CI) → 3.2/3.3 (konten & skill baru).
 
 ---
 
@@ -228,7 +256,7 @@
 ---
 
 ## 8. Pertanyaan Terbuka
-- Apakah `validate` default harus selalu mengecek config lokal (dan gagal bila rusak) atau cukup warning kecuali `--config` diberikan? *(Usulan: pisahkan `--repo-only`, default tetap cek config bila ada, tapi tambahkan ringkasan `pass/fail/skip`.)*
+- *(Terjawab di v1.1.0)* Apakah `validate` default harus selalu mengecek config lokal (dan gagal bila rusak) atau cukup warning kecuali `--config` diberikan? → Diputuskan: pisahkan `--repo-only`; default tetap cek config bila ada, config default rusak = `WARN` (exit 0), `--config` eksplisit = strict (exit 1 bila gagal).
 - Format TOML Codex: apakah perlu dukungan `bearer_token_env_var` untuk menghindari token literal di file?
 - Apakah `init` perlu mendukung pemilihan client target (Antigravity/Claude/Cursor/VS Code/Codex) sekaligus ekspor?
 - Kriteria kontribusi minimum untuk server baru (misal wajib open-source, ada maintenance, tidak butuh akun berbayar).
@@ -237,7 +265,12 @@
 
 ## 9. Checklist Rilis Berikutnya (Template)
 
-Sebelum menaikkan versi & publish:
+Untuk rilis **v1.1.0** (fitur selesai, tinggal rilis):
+- [ ] Naikkan versi `1.1.0` di `package.json`, `catalog.json`, `bundles.json`, badge `README*.md`.
+- [ ] Perbarui test yang meng-hardcode `1.0.0` (version/validate/doctor assertions).
+- [ ] Jalankan ulang `node --test` dan `node bin/cli.js validate --repo-only`.
+
+Sebelum menaikkan versi & publish milestone berikutnya:
 - [ ] Semua fitur milestone punya test dan `node --test` lulus 100%.
 - [ ] `node bin/cli.js validate --repo-only` lulus.
 - [ ] Versi di `package.json`, `catalog.json`, `bundles.json`, dan badge `README*.md` sinkron.

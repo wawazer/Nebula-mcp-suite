@@ -39,7 +39,7 @@ Nebula menyediakan:
 - **2 Skill bawaan:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
-- **CLI Installer (`bin/cli.js`, command `nebula`)** — cari, cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), serta install skill via `install-skill`.
+- **CLI Installer (`bin/cli.js`, command `nebula`)** — wizard `init` (pilih bundle atau server per kategori, opsi pasang skill), cari & cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), install skill via `install-skill`, plus output `--json` untuk otomasi dan warna terminal ramah `NO_COLOR`.
 
 Contoh alur kerja setelah MCP & Skill terpasang:
 
@@ -60,6 +60,7 @@ git clone https://github.com/wawazer/Nebula-mcp-suite.git
 cd Nebula-mcp-suite
 node bin/cli.js doctor
 node bin/cli.js init
+# (opsional tanpa wizard:)
 node bin/cli.js install --bundle core-dev
 
 # Opsi B: Langsung lewat npx dari GitHub
@@ -135,18 +136,18 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 
 | Perintah | Fungsi | Opsi |
 | --- | --- | --- |
-| `list` | Tampilkan semua MCP server di katalog | `-c, --category <id>` |
-| `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | — |
-| `bundles` | Tampilkan semua paket bundle kurasi | — |
-| `skills` | Tampilkan daftar skill bawaan di repo ini | — |
+| `list` | Tampilkan semua MCP server di katalog | `-c, --category <id>`, `--json` |
+| `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | `--json` |
+| `bundles` | Tampilkan semua paket bundle kurasi | `--json` |
+| `skills` | Tampilkan daftar skill bawaan di repo ini | `--json` |
 | `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
 | `install [server...]` | Gabungkan MCP terpilih ke `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
 | `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
-| `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--config <path>` |
-| `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--repo-only`, `--config <path>` |
-| `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--config <path>`, `-o, --out <path>` |
-| `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--config <path>` |
+| `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--json`, `--config <path>` |
+| `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--json`, `--repo-only`, `--config <path>` |
+| `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--json`, `--config <path>`, `-o, --out <path>` |
+| `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--json`, `--config <path>` |
 | `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
 
 ### Contoh Pemakaian
@@ -174,6 +175,11 @@ node bin/cli.js validate --repo-only
 node bin/cli.js init
 node bin/cli.js init --yes --bundle 3d-creative --dry-run
 
+# Output JSON untuk scripting/otomasi
+node bin/cli.js list --category design-ui --json
+node bin/cli.js status --json
+node bin/cli.js validate --json --repo-only
+
 # Ekspor config yang sama ke client lain
 node bin/cli.js export --client vscode --out ./.vscode/mcp.json
 node bin/cli.js export --client codex --out ~/.codex/config.toml
@@ -184,6 +190,22 @@ node bin/cli.js uninstall --bundle motion-video --dry-run
 ```
 
 > **Perilaku aman:** Secara default `install` **melewati (skip)** server yang sudah ada di `mcp_config.json` agar API key kamu tidak ketimpa. Pakai `--force` hanya jika ingin menimpa entry tertentu.
+
+> **Warna terminal:** Status `PASS/FAIL/SKIP/WARN`, `ready/needs values/custom`, dan pesan error otomatis berwarna saat stdout berupa TTY. Set `NO_COLOR=1` untuk mematikan warna, atau `FORCE_COLOR=1` untuk memaksa warna pada output non-TTY. Mode `--json` selalu mengeluarkan JSON bersih tanpa kode warna.
+
+### Mode `--json`
+
+Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stderr, exit code non-zero saat gagal):
+
+| Perintah | Bentuk JSON |
+| --- | --- |
+| `list` / `search` | Array objek server dari `catalog.json` (hasil kosong = `[]`) |
+| `bundles` | Objek `{ [namaBundle]: { description, servers } }` |
+| `skills` | Array `{ name, description }` |
+| `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
+| `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
+| `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
+| `export` | Envelope `{ client, format, servers, out, content }` |
 
 ## Lokasi Config MCP
 

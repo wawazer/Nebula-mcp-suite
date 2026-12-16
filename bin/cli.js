@@ -14,6 +14,24 @@ const exampleConfig = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp_config.exa
 
 const PRODUCT = "Nebula MCP Suite";
 
+function colorEnabled() {
+  if (process.env.NO_COLOR) return false;
+  if (process.env.TERM === "dumb") return false;
+  if (process.env.FORCE_COLOR === "0") return false;
+  if (process.env.FORCE_COLOR) return true;
+  return Boolean(process.stdout.isTTY);
+}
+
+function paint(text, code) {
+  return colorEnabled() ? `\x1b[${code}m${text}\x1b[0m` : String(text);
+}
+
+const COLOR = { green: 32, red: 31, yellow: 33, cyan: 36 };
+
+function logError(...args) {
+  console.error(paint(args.map(String).join(" "), COLOR.red));
+}
+
 const defaultConfigPath = () =>
   process.env.NEBULA_MCP_CONFIG ||
   process.env.AG_MCP_CONFIG ||
@@ -25,7 +43,7 @@ const defaultSkillsDir = () =>
 const SKILLS_SRC = path.join(ROOT, "skills");
 
 function parseArgs(argv) {
-  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, version: false, help: false, repoOnly: false, yes: false };
+  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, version: false, help: false, repoOnly: false, yes: false, json: false };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -34,6 +52,7 @@ function parseArgs(argv) {
     else if (a === "--version" || a === "-v") flags.version = true;
     else if (a === "--repo-only") flags.repoOnly = true;
     else if (a === "--yes" || a === "-y") flags.yes = true;
+    else if (a === "--json") flags.json = true;
     else if ((a === "--bundle" || a === "-b") && argv[i + 1]) flags.bundle = argv[++i];
     else if ((a === "--category" || a === "-c") && argv[i + 1]) flags.category = argv[++i];
     else if (a === "--config" && argv[i + 1]) flags.config = argv[++i];
@@ -55,21 +74,24 @@ function cmdHelp() {
   console.log(`nebula — ${PRODUCT} CLI
 
 Usage:
-  nebula list [--category <id>]
-  nebula search <query>
-  nebula bundles
-  nebula skills
+  nebula list [--category <id>] [--json]
+  nebula search <query> [--json]
+  nebula bundles [--json]
+  nebula skills [--json]
   nebula init [--bundle <name>] [--yes] [--dry-run] [--config <path>] [--skills-dir <path>]
   nebula install <server...> [--force] [--dry-run] [--config <path>]
   nebula install --bundle <name> [--force] [--dry-run] [--config <path>]
   nebula uninstall <server...> [--dry-run] [--config <path>]
   nebula uninstall --bundle <name> [--dry-run] [--config <path>]
   nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]
-  nebula status [--config <path>]
-  nebula validate [--repo-only] [--config <path>]
-  nebula export --client <claude|cursor|vscode|codex> [--config <path>] [--out <path>]
-  nebula doctor [--config <path>]
-  nebula version`);
+  nebula status [--json] [--config <path>]
+  nebula validate [--json] [--repo-only] [--config <path>]
+  nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path>]
+  nebula doctor [--json] [--config <path>]
+  nebula version
+
+Environment:
+  NO_COLOR=1 disables colors; FORCE_COLOR=1 forces colors for non-TTY output.`);
 }
 
 function loadConfig(targetPath) {
@@ -78,11 +100,11 @@ function loadConfig(targetPath) {
   try {
     data = JSON.parse(fs.readFileSync(targetPath, "utf8"));
   } catch (err) {
-    console.error(`Invalid JSON at ${targetPath}: ${err.message}`);
+    logError(`Invalid JSON at ${targetPath}: ${err.message}`);
     process.exit(1);
   }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
-    console.error(`Invalid config structure at ${targetPath}: expected a JSON object.`);
+    logError(`Invalid config structure at ${targetPath}: expected a JSON object.`);
     process.exit(1);
   }
   if (!data.mcpServers || typeof data.mcpServers !== "object" || Array.isArray(data.mcpServers)) {
@@ -112,9 +134,13 @@ function cmdList(flags) {
     ? catalog.servers.filter((s) => s.category === flags.category)
     : catalog.servers;
   if (rows.length === 0) {
-    console.error(`No servers found for category "${flags.category}".`);
-    console.error(`Valid categories: ${Object.keys(catalog.categories).join(", ")}`);
+    logError(`No servers found for category "${flags.category}".`);
+    logError(`Valid categories: ${Object.keys(catalog.categories).join(", ")}`);
     process.exit(1);
+  }
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(rows, null, 2) + "\n");
+    return;
   }
   for (const s of rows) {
     const keyTag = s.needsKey ? " [API key]" : "";
@@ -123,15 +149,19 @@ function cmdList(flags) {
   console.log(`\nTotal: ${rows.length} servers`);
 }
 
-function cmdSearch(args) {
+function cmdSearch(args, flags) {
   const q = args.join(" ").trim().toLowerCase();
   if (!q) {
-    console.error("Usage: nebula search <query>");
+    logError("Usage: nebula search <query>");
     process.exit(1);
   }
   const hits = catalog.servers.filter((s) =>
     [s.id, s.category, s.summary, s.install, ...(s.tags || [])].join(" ").toLowerCase().includes(q)
   );
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(hits, null, 2) + "\n");
+    return;
+  }
   if (hits.length === 0) {
     console.log(`No MCP servers matched "${q}".`);
     return;
@@ -142,7 +172,11 @@ function cmdSearch(args) {
   }
 }
 
-function cmdBundles() {
+function cmdBundles(flags) {
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(bundlesData.bundles, null, 2) + "\n");
+    return;
+  }
   for (const [name, info] of Object.entries(bundlesData.bundles)) {
     console.log(`${name} (${info.servers.length} servers)`);
     console.log(`  ${info.description}`);
@@ -155,19 +189,19 @@ function cmdInstall(args, flags) {
   if (flags.bundle) {
     const b = bundlesData.bundles[flags.bundle];
     if (!b) {
-      console.error(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
+      logError(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
       process.exit(1);
     }
     for (const id of b.servers) selected.add(id);
   }
   if (selected.size === 0) {
-    console.error("Specify one or more server names or --bundle <name>.");
+    logError("Specify one or more server names or --bundle <name>.");
     process.exit(1);
   }
 
   const unknown = [...selected].filter((id) => !exampleConfig.mcpServers[id]);
   if (unknown.length > 0) {
-    console.error(`Unknown server(s): ${unknown.join(", ")}`);
+    logError(`Unknown server(s): ${unknown.join(", ")}`);
     process.exit(1);
   }
 
@@ -179,7 +213,7 @@ function cmdInstall(args, flags) {
       current = JSON.parse(fs.readFileSync(targetPath, "utf8"));
       if (!current.mcpServers || typeof current.mcpServers !== "object") current.mcpServers = {};
     } catch (err) {
-      console.error(`Refusing to overwrite invalid JSON at ${targetPath}: ${err.message}`);
+      logError(`Refusing to overwrite invalid JSON at ${targetPath}: ${err.message}`);
       process.exit(1);
     }
   }
@@ -243,8 +277,12 @@ function listBundledSkills() {
     });
 }
 
-function cmdSkills() {
+function cmdSkills(flags) {
   const skills = listBundledSkills();
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(skills, null, 2) + "\n");
+    return;
+  }
   for (const s of skills) {
     console.log(`${s.name}`);
     if (s.description) console.log(`  ${s.description}\n`);
@@ -256,12 +294,12 @@ function cmdInstallSkill(args, flags) {
   const available = new Set(listBundledSkills().map((s) => s.name));
   const selected = new Set(args);
   if (selected.size === 0) {
-    console.error(`Specify one or more skill names. Available: ${[...available].join(", ")}`);
+    logError(`Specify one or more skill names. Available: ${[...available].join(", ")}`);
     process.exit(1);
   }
   const unknown = [...selected].filter((name) => !/^[a-z0-9-]+$/.test(name) || !available.has(name));
   if (unknown.length > 0) {
-    console.error(`Unknown skill(s): ${unknown.join(", ")}. Available: ${[...available].join(", ")}`);
+    logError(`Unknown skill(s): ${unknown.join(", ")}. Available: ${[...available].join(", ")}`);
     process.exit(1);
   }
 
@@ -298,20 +336,20 @@ function cmdUninstall(args, flags) {
   if (flags.bundle) {
     const b = bundlesData.bundles[flags.bundle];
     if (!b) {
-      console.error(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
+      logError(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
       process.exit(1);
     }
     for (const id of b.servers) selected.add(id);
   }
   if (selected.size === 0) {
-    console.error("Specify one or more server names or --bundle <name>.");
+    logError("Specify one or more server names or --bundle <name>.");
     process.exit(1);
   }
 
   const known = knownServerIds();
   const unknown = [...selected].filter((id) => !known.has(id));
   if (unknown.length > 0) {
-    console.error(`Unknown server(s): ${unknown.join(", ")}`);
+    logError(`Unknown server(s): ${unknown.join(", ")}`);
     process.exit(1);
   }
 
@@ -354,80 +392,107 @@ function cmdUninstall(args, flags) {
   if (removed.length === 0) console.log("No changes made.");
 }
 
-function cmdStatus(flags) {
+function buildStatusReport(flags) {
   const targetPath = path.resolve(flags.config || defaultConfigPath());
-  console.log(`Config: ${targetPath}`);
+  const bundleSummary = (installedSet) => {
+    const bundles = {};
+    for (const [name, info] of Object.entries(bundlesData.bundles)) {
+      const have = info.servers.filter((id) => installedSet.has(id)).length;
+      bundles[name] = { installed: have, total: info.servers.length };
+    }
+    return bundles;
+  };
+
   if (!fs.existsSync(targetPath)) {
-    console.log("Status: not created yet");
-    return;
+    return {
+      configPath: targetPath,
+      exists: false,
+      installed: [],
+      summary: { ready: 0, needsValues: 0, custom: 0, installed: 0, catalog: catalog.servers.length },
+      placeholders: [],
+      bundles: bundleSummary(new Set()),
+    };
   }
+
   const { data } = loadConfig(targetPath);
   const known = knownServerIds();
   const installedIds = Object.keys(data.mcpServers).sort();
-  console.log(`Installed servers: ${installedIds.length} / ${catalog.servers.length} catalog servers`);
-
+  const installedSet = new Set(installedIds);
   const allPlaceholders = new Set();
+  const installed = [];
   let ready = 0;
-  let incomplete = 0;
+  let needsValues = 0;
   let custom = 0;
-  if (installedIds.length === 0) {
-    console.log("  (none)");
-  }
+
   for (const id of installedIds) {
     const entry = data.mcpServers[id];
     const ph = findPlaceholders(entry);
     ph.forEach((p) => allPlaceholders.add(p));
-    let label;
+    let status;
     if (!known.has(id)) {
       custom++;
-      label = "custom (not in catalog)";
+      status = "custom";
     } else if (ph.length > 0) {
-      incomplete++;
-      label = `needs values: ${ph.join(", ")}`;
+      needsValues++;
+      status = "needs-values";
     } else {
       ready++;
-      label = "ready";
+      status = "ready";
     }
-    console.log(`  - ${id.padEnd(22)} ${label}`);
+    installed.push({ id, status, placeholders: ph });
   }
 
-  console.log(`\nSummary: ${ready} ready, ${incomplete} needing values, ${custom} custom`);
-  if (allPlaceholders.size > 0) {
-    console.log(`Placeholders to replace (${allPlaceholders.size}): ${[...allPlaceholders].join(", ")}`);
+  return {
+    configPath: targetPath,
+    exists: true,
+    installed,
+    summary: { ready, needsValues, custom, installed: installedIds.length, catalog: catalog.servers.length },
+    placeholders: [...allPlaceholders],
+    bundles: bundleSummary(installedSet),
+  };
+}
+
+function cmdStatus(flags) {
+  const report = buildStatusReport(flags);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    return;
   }
 
-  const bundleRows = [];
-  for (const [name, info] of Object.entries(bundlesData.bundles)) {
-    const have = info.servers.filter((id) => Object.prototype.hasOwnProperty.call(data.mcpServers, id)).length;
-    bundleRows.push(`${name} ${have}/${info.servers.length}`);
+  console.log(`Config: ${report.configPath}`);
+  if (!report.exists) {
+    console.log("Status: not created yet");
+    return;
   }
+  console.log(`Installed servers: ${report.summary.installed} / ${report.summary.catalog} catalog servers`);
+
+  if (report.installed.length === 0) {
+    console.log("  (none)");
+  }
+  for (const item of report.installed) {
+    let label;
+    if (item.status === "custom") label = paint("custom (not in catalog)", COLOR.cyan);
+    else if (item.status === "needs-values") label = paint(`needs values: ${item.placeholders.join(", ")}`, COLOR.yellow);
+    else label = paint("ready", COLOR.green);
+    console.log(`  - ${item.id.padEnd(22)} ${label}`);
+  }
+
+  const { ready, needsValues, custom } = report.summary;
+  console.log(`\nSummary: ${ready} ready, ${needsValues} needing values, ${custom} custom`);
+  if (report.placeholders.length > 0) {
+    console.log(`Placeholders to replace (${report.placeholders.length}): ${report.placeholders.join(", ")}`);
+  }
+
+  const bundleRows = Object.entries(report.bundles).map(([name, info]) => `${name} ${info.installed}/${info.total}`);
   console.log(`Bundles: ${bundleRows.join(" · ")}`);
 }
 
 function cmdValidate(flags) {
-  let failures = 0;
-  let passes = 0;
-  let skips = 0;
-  let warnings = 0;
-  const pass = (msg) => {
-    passes++;
-    console.log(`PASS  ${msg}`);
-  };
-  const fail = (msg) => {
-    failures++;
-    console.log(`FAIL  ${msg}`);
-  };
-  const skip = (msg) => {
-    skips++;
-    console.log(`SKIP  ${msg}`);
-  };
-  const warn = (msg) => {
-    warnings++;
-    console.log(`WARN  ${msg}`);
-  };
+  const checks = [];
+  const add = (status, name, message) => checks.push({ name, status, message });
   const section = (title, issues, okMessage) => {
-    if (issues.length === 0) pass(`${title}: ${okMessage}`);
-    else for (const issue of issues) fail(`${title}: ${issue}`);
+    if (issues.length === 0) add("pass", title, okMessage);
+    else for (const issue of issues) add("fail", title, issue);
   };
 
   // Version sync across package.json, catalog.json, bundles.json
@@ -498,33 +563,51 @@ function cmdValidate(flags) {
   // an invalid/default local config is only a warning so repo validation stays usable.
   const targetPath = path.resolve(flags.config || defaultConfigPath());
   const explicitConfig = Boolean(flags.config);
-  const targetFail = (msg) => (explicitConfig ? fail(msg) : warn(`${msg} (use --config <path> to validate strictly)`));
+  const targetStatus = explicitConfig ? "fail" : "warn";
   if (flags.repoOnly) {
-    skip("Target config: skipped (--repo-only)");
+    add("skip", "Target config", "skipped (--repo-only)");
   } else if (!fs.existsSync(targetPath)) {
-    skip(`Target config not found: ${targetPath}`);
+    add("skip", "Target config", `not found: ${targetPath}`);
   } else {
     try {
       const parsed = JSON.parse(fs.readFileSync(targetPath, "utf8"));
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        targetFail("Target config: root must be a JSON object");
+        add(targetStatus, "Target config", "root must be a JSON object");
       } else if (!parsed.mcpServers || typeof parsed.mcpServers !== "object" || Array.isArray(parsed.mcpServers)) {
-        targetFail("Target config: missing or invalid mcpServers object");
+        add(targetStatus, "Target config", "missing or invalid mcpServers object");
       } else {
         const count = Object.keys(parsed.mcpServers).length;
-        pass(`Target config: ${targetPath} valid (${count} server entries)`);
+        add("pass", "Target config", `${targetPath} valid (${count} server entries)`);
       }
     } catch (err) {
-      targetFail(`Target config: invalid JSON at ${targetPath}: ${err.message}`);
+      add(targetStatus, "Target config", `invalid JSON at ${targetPath}: ${err.message}`);
     }
   }
 
-  console.log(`\nSummary: ${passes} pass, ${failures} fail, ${skips} skip, ${warnings} warning`);
-  if (failures > 0) {
-    console.log("Validation failed.");
-    process.exit(1);
+  const counts = { pass: 0, fail: 0, skip: 0, warning: 0 };
+  for (const c of checks) counts[c.status === "warn" ? "warning" : c.status]++;
+
+  if (flags.json) {
+    process.stdout.write(JSON.stringify({ ok: counts.fail === 0, summary: counts, checks }, null, 2) + "\n");
+  } else {
+    const labels = {
+      pass: paint("PASS", COLOR.green),
+      fail: paint("FAIL", COLOR.red),
+      skip: paint("SKIP", COLOR.cyan),
+      warn: paint("WARN", COLOR.yellow),
+    };
+    for (const c of checks) {
+      const suffix = c.status === "warn" ? " (use --config <path> to validate strictly)" : "";
+      console.log(`${labels[c.status]}  ${c.name}: ${c.message}${suffix}`);
+    }
+    console.log(`\nSummary: ${counts.pass} pass, ${counts.fail} fail, ${counts.skip} skip, ${counts.warning} warning`);
+    if (counts.fail > 0) {
+      console.log("Validation failed.");
+    } else {
+      console.log("Validation passed.");
+    }
   }
-  console.log("Validation passed.");
+  if (counts.fail > 0) process.exit(1);
 }
 
 function tomlString(value) {
@@ -574,19 +657,19 @@ function cmdExport(flags) {
     codex: "codex",
   };
   if (!flags.client) {
-    console.error(`Specify --client <${[...new Set(Object.keys(clientAliases))].join("|")}>.`);
+    logError(`Specify --client <${[...new Set(Object.keys(clientAliases))].join("|")}>.`);
     process.exit(1);
   }
   const client = clientAliases[flags.client.toLowerCase()];
   if (!client) {
-    console.error(`Unknown client "${flags.client}". Supported: ${Object.keys(clientAliases).join(", ")}`);
+    logError(`Unknown client "${flags.client}". Supported: ${Object.keys(clientAliases).join(", ")}`);
     process.exit(1);
   }
 
   const targetPath = path.resolve(flags.config || defaultConfigPath());
   const { exists, data } = loadConfig(targetPath);
   if (!exists) {
-    console.error(`Config not found: ${targetPath}`);
+    logError(`Config not found: ${targetPath}`);
     process.exit(1);
   }
 
@@ -608,10 +691,21 @@ function cmdExport(flags) {
     content = JSON.stringify({ mcpServers: servers }, null, 2) + "\n";
   }
 
+  const format = client === "codex" ? "toml" : "json";
+  let outPath = null;
   if (flags.out) {
-    const outPath = path.resolve(flags.out);
+    outPath = path.resolve(flags.out);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
     fs.writeFileSync(outPath, content, "utf8");
+  }
+
+  if (flags.json) {
+    process.stdout.write(
+      JSON.stringify({ client, format, servers: sortedEntries.length, out: outPath, content }, null, 2) + "\n"
+    );
+    return;
+  }
+  if (outPath) {
     console.log(`Exported ${client} config (${sortedEntries.length} server(s)) -> ${outPath}`);
   } else {
     process.stdout.write(content);
@@ -713,13 +807,13 @@ async function cmdInit(flags) {
   try {
     if (yes) {
       if (!flags.bundle) {
-        console.error("--yes requires --bundle <name> for non-interactive init.");
-        console.error(`Available bundles: ${Object.keys(bundlesData.bundles).join(", ")}`);
+        logError("--yes requires --bundle <name> for non-interactive init.");
+        logError(`Available bundles: ${Object.keys(bundlesData.bundles).join(", ")}`);
         process.exit(1);
       }
       const bundle = bundlesData.bundles[flags.bundle];
       if (!bundle) {
-        console.error(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
+        logError(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
         process.exit(1);
       }
       selectedIds = [...bundle.servers];
@@ -878,19 +972,36 @@ async function cmdInit(flags) {
 
 function cmdDoctor(flags) {
   const targetPath = path.resolve(flags.config || defaultConfigPath());
-  console.log(`${PRODUCT} v${pkg.version}`);
-  console.log(`Catalog servers: ${catalog.servers.length}`);
-  console.log(`Curated bundles: ${Object.keys(bundlesData.bundles).length}`);
-  console.log(`Bundled skills:  ${listBundledSkills().length}`);
-  console.log(`Target config:   ${targetPath} (${fs.existsSync(targetPath) ? "exists" : "not created yet"})`);
+  const tools = {};
   for (const tool of ["node", "npx", "python", "uvx", "git", "ffmpeg"]) {
     const verFlag = tool === "ffmpeg" ? "-version" : "--version";
     const res =
       process.platform === "win32"
         ? spawnSync(`${tool} ${verFlag}`, { encoding: "utf8", shell: true })
         : spawnSync(tool, [verFlag], { encoding: "utf8" });
-    const ver = res.status === 0 ? (res.stdout || res.stderr).trim().split(/\r?\n/)[0] : "NOT FOUND";
-    console.log(`  ${tool.padEnd(8)} ${ver}`);
+    tools[tool] = res.status === 0 ? (res.stdout || res.stderr).trim().split(/\r?\n/)[0] : null;
+  }
+  const info = {
+    product: PRODUCT,
+    version: pkg.version,
+    catalogServers: catalog.servers.length,
+    curatedBundles: Object.keys(bundlesData.bundles).length,
+    bundledSkills: listBundledSkills().length,
+    configPath: targetPath,
+    configExists: fs.existsSync(targetPath),
+    tools,
+  };
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(info, null, 2) + "\n");
+    return;
+  }
+  console.log(`${PRODUCT} v${pkg.version}`);
+  console.log(`Catalog servers: ${info.catalogServers}`);
+  console.log(`Curated bundles: ${info.curatedBundles}`);
+  console.log(`Bundled skills:  ${info.bundledSkills}`);
+  console.log(`Target config:   ${info.configPath} (${info.configExists ? "exists" : "not created yet"})`);
+  for (const tool of ["node", "npx", "python", "uvx", "git", "ffmpeg"]) {
+    console.log(`  ${tool.padEnd(8)} ${tools[tool] ?? "NOT FOUND"}`);
   }
 }
 
@@ -898,9 +1009,9 @@ const { cmd, args, flags } = parseArgs(process.argv.slice(2));
 if (flags.version || cmd === "version") cmdVersion();
 else if (flags.help || cmd === "help") cmdHelp();
 else if (cmd === "list") cmdList(flags);
-else if (cmd === "search") cmdSearch(args);
-else if (cmd === "bundles") cmdBundles();
-else if (cmd === "skills") cmdSkills();
+else if (cmd === "search") cmdSearch(args, flags);
+else if (cmd === "bundles") cmdBundles(flags);
+else if (cmd === "skills") cmdSkills(flags);
 else if (cmd === "init") await cmdInit(flags);
 else if (cmd === "install") cmdInstall(args, flags);
 else if (cmd === "uninstall" || cmd === "remove" || cmd === "rm") cmdUninstall(args, flags);
@@ -910,7 +1021,7 @@ else if (cmd === "validate") cmdValidate(flags);
 else if (cmd === "export") cmdExport(flags);
 else if (cmd === "doctor") cmdDoctor(flags);
 else {
-  console.error(`Unknown command: ${cmd}`);
+  logError(`Unknown command: ${cmd}`);
   cmdHelp();
   process.exit(1);
 }
