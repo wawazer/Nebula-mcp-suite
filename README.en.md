@@ -39,7 +39,7 @@ What is included:
 - **2 Bundled Skills:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — ready-to-use motion-craft guidelines for kinetic typography, dynamic word-highlighted captions, bento-grid infographics, and 3D explainer clips without opening After Effects or CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — image-first UI workflow (set direction → generate/lock straight-on target UI image → implement 1:1 with real code → screenshot & fix visual diffs) locally with zero paid MCP dependencies.
-- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — search servers, run environment diagnostics (`doctor`), safely merge selected servers into `mcp_config.json` (`.bak` backups), and install skills via `install-skill`.
+- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — search servers, run environment diagnostics (`doctor`), install/uninstall selected servers or bundles in `mcp_config.json` (auto `.bak` backups), inspect status & placeholders (`status`), validate data (`validate`), export to Claude/Cursor/VS Code/Codex (`export`), and install skills via `install-skill`.
 
 Example workflows once configured:
 
@@ -139,7 +139,11 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `bundles` | Show all curated starter bundles | — |
 | `skills` | List built-in agent skills in this repository | — |
 | `install [server...]` | Merge selected servers into `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
+| `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--config <path>` |
+| `validate` | Validate catalog/bundle/example sync plus the target config file | `--config <path>` |
+| `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--config <path>` |
 | `version` | Print the Nebula MCP Suite version | `-v, --version` |
 
@@ -158,6 +162,18 @@ node bin/cli.js install context7 playwright sqlite
 
 # Target a custom config file (e.g. Claude Desktop or Cursor)
 node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
+
+# Check installed status & unfilled placeholders, then validate repo data
+node bin/cli.js status
+node bin/cli.js validate
+
+# Export the same config to other clients
+node bin/cli.js export --client vscode --out ./.vscode/mcp.json
+node bin/cli.js export --client codex --out ~/.codex/config.toml
+
+# Remove servers or a bundle you no longer use (still creates a `.bak` backup)
+node bin/cli.js uninstall playwright
+node bin/cli.js uninstall --bundle motion-video --dry-run
 ```
 
 > **Safe by default:** `install` **skips** servers already present in your `mcp_config.json` so existing API keys are never overwritten. Pass `--force` only when you intentionally want to replace an entry.

@@ -39,7 +39,7 @@ Nebula menyediakan:
 - **2 Skill bawaan:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
-- **CLI Installer (`bin/cli.js`, command `nebula`)** — cari, cek lingkungan (`doctor`), install MCP per nama/bundle ke `mcp_config.json` (backup otomatis `.bak`), serta install skill via `install-skill`.
+- **CLI Installer (`bin/cli.js`, command `nebula`)** — cari, cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), serta install skill via `install-skill`.
 
 Contoh alur kerja setelah MCP & Skill terpasang:
 
@@ -139,7 +139,11 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `bundles` | Tampilkan semua paket bundle kurasi | — |
 | `skills` | Tampilkan daftar skill bawaan di repo ini | — |
 | `install [server...]` | Gabungkan MCP terpilih ke `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
+| `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--config <path>` |
+| `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--config <path>` |
+| `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--config <path>` |
 | `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
 
@@ -158,6 +162,18 @@ node bin/cli.js install context7 playwright sqlite
 
 # Targetkan file config kustom (misalnya Claude Desktop / Cursor)
 node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
+
+# Cek status & placeholder yang belum diisi, lalu validasi data repo
+node bin/cli.js status
+node bin/cli.js validate
+
+# Ekspor config yang sama ke client lain
+node bin/cli.js export --client vscode --out ./.vscode/mcp.json
+node bin/cli.js export --client codex --out ~/.codex/config.toml
+
+# Hapus server atau bundle yang tidak dipakai (backup `.bak` tetap dibuat)
+node bin/cli.js uninstall playwright
+node bin/cli.js uninstall --bundle motion-video --dry-run
 ```
 
 > **Perilaku aman:** Secara default `install` **melewati (skip)** server yang sudah ada di `mcp_config.json` agar API key kamu tidak ketimpa. Pakai `--force` hanya jika ingin menimpa entry tertentu.
