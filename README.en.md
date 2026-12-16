@@ -10,7 +10,7 @@ Install only the MCP servers your project actually needs by name or bundle so RA
 
 **English** · [Bahasa Indonesia](README.md)
 
-[![Version](https://img.shields.io/badge/version-1.1.0-7C3AED?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.2.0-7C3AED?style=flat-square)](package.json)
 [![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
 [![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
 [![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#repository-structure)
@@ -142,12 +142,13 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `skills` | List built-in agent skills in this repository | `--json` |
 | `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
 | `install [server...]` | Merge selected servers into `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `update [server...]` | Sync installed entries with the latest template (preview by default; `--apply` writes with `.bak` backup; filled placeholders are preserved unless `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
 | `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--json`, `--config <path>` |
 | `validate` | Validate catalog/bundle/example sync plus the target config file | `--json`, `--repo-only`, `--config <path>` |
 | `diff` | Compare target config entries against the template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, unfilled placeholders) | `--json`, `--config <path>` |
-| `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--json`, `--config <path>`, `-o, --out <path>` |
+| `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--json`, `--config <path>` |
 | `version` | Print the Nebula MCP Suite version | `-v, --version` |
 
@@ -176,6 +177,12 @@ node bin/cli.js validate --repo-only
 node bin/cli.js diff
 node bin/cli.js diff --json
 
+# Apply template updates to installed entries (`.bak` backup, filled values stay safe)
+node bin/cli.js update
+node bin/cli.js update --apply
+node bin/cli.js update --bundle core-dev --json
+node bin/cli.js update figma --force --apply
+
 # Interactive wizard (or non-interactive with --yes)
 node bin/cli.js init
 node bin/cli.js init --yes --bundle 3d-creative --dry-run
@@ -188,6 +195,13 @@ node bin/cli.js validate --json --repo-only
 # Export the same config to other clients
 node bin/cli.js export --client vscode --out ./.vscode/mcp.json
 node bin/cli.js export --client codex --out ~/.codex/config.toml
+
+# Export all clients at once into one directory (claude.json, cursor.json, vscode.json, codex.toml)
+node bin/cli.js export --all --out-dir ./exported
+node bin/cli.js export --all --out-dir ./exported --json
+
+# VS Code: turn sensitive placeholders into promptString inputs (${input:...})
+node bin/cli.js export --client vscode --inputs --out ./.vscode/mcp.json
 
 # Remove servers or a bundle you no longer use (still creates a `.bak` backup)
 node bin/cli.js uninstall playwright
@@ -210,8 +224,9 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 | `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
 | `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
 | `diff` | Array `[{ id, status, changedFields?, placeholders? }]` — `status`: `unchanged` / `modified` / `missing-in-template` / `missing-in-config` |
+| `update` | `{ configPath, applied, backup, changes: [{ id, changedFields, preserved?, status }], unchanged, notInstalled }` — `status`: `updated` / `would-update` |
 | `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
-| `export` | Envelope `{ client, format, servers, out, content }` |
+| `export` | Envelope `{ client, format, servers, out, content }`; `--all`/`--out-dir` mode returns an array of envelopes (one per client) |
 
 ## MCP Config Locations
 
@@ -219,8 +234,13 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 | --- | --- |
 | **Antigravity (Global — CLI default)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
 | **Environment override** | Set `NEBULA_MCP_CONFIG=/path/to/mcp_config.json` |
-| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
-| **Cursor / Codex / VS Code** | Copy the `mcpServers` entries into each client's MCP settings |
+| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` · Linux: `~/.config/Claude/claude_desktop_config.json` |
+| **Claude Code** | User scope: `~/.claude.json` · Project: `.mcp.json` |
+| **Cursor** | Global: `~/.cursor/mcp.json` · Project: `.cursor/mcp.json` |
+| **VS Code** | Workspace: `.vscode/mcp.json` · User: run *MCP: Open User Configuration* from the Command Palette |
+| **Codex** | `~/.codex/config.toml` |
+
+> Multi-client export `node bin/cli.js export --all --out-dir <dir>` writes fixed filenames: `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`. Export refuses to overwrite symlinks or write outside the output directory. Claude/Cursor files contain `mcpServers` (Claude Desktop/Codex contents are ready to use; for Claude Code/Cursor merge the entries into the paths above).
 
 > Skills can also target a custom folder with `NEBULA_SKILLS_DIR`. The legacy `AG_MCP_CONFIG` / `AG_SKILLS_DIR` names are still read as fallbacks.
 

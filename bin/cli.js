@@ -43,7 +43,7 @@ const defaultSkillsDir = () =>
 const SKILLS_SRC = path.join(ROOT, "skills");
 
 function parseArgs(argv) {
-  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, version: false, help: false, repoOnly: false, yes: false, json: false };
+  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -53,12 +53,16 @@ function parseArgs(argv) {
     else if (a === "--repo-only") flags.repoOnly = true;
     else if (a === "--yes" || a === "-y") flags.yes = true;
     else if (a === "--json") flags.json = true;
+    else if (a === "--all") flags.all = true;
+    else if (a === "--inputs") flags.inputs = true;
+    else if (a === "--apply") flags.apply = true;
     else if ((a === "--bundle" || a === "-b") && argv[i + 1]) flags.bundle = argv[++i];
     else if ((a === "--category" || a === "-c") && argv[i + 1]) flags.category = argv[++i];
     else if (a === "--config" && argv[i + 1]) flags.config = argv[++i];
     else if (a === "--skills-dir" && argv[i + 1]) flags.skillsDir = argv[++i];
     else if (a === "--client" && argv[i + 1]) flags.client = argv[++i];
     else if ((a === "--out" || a === "-o") && argv[i + 1]) flags.out = argv[++i];
+    else if (a === "--out-dir" && argv[i + 1]) flags.outDir = argv[++i];
     else if (a === "--help" || a === "-h") flags.help = true;
     else positional.push(a);
   }
@@ -81,13 +85,15 @@ Usage:
   nebula init [--bundle <name>] [--yes] [--dry-run] [--config <path>] [--skills-dir <path>]
   nebula install <server...> [--force] [--dry-run] [--config <path>]
   nebula install --bundle <name> [--force] [--dry-run] [--config <path>]
+  nebula update [server...] [--bundle <name> | --all] [--apply] [--force] [--dry-run] [--json] [--config <path>]
   nebula uninstall <server...> [--dry-run] [--config <path>]
   nebula uninstall --bundle <name> [--dry-run] [--config <path>]
   nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]
   nebula status [--json] [--config <path>]
   nebula validate [--json] [--repo-only] [--config <path>]
   nebula diff [--json] [--config <path>]
-  nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path>]
+  nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path> | --out-dir <dir>] [--inputs]
+  nebula export --all --out-dir <dir> [--json] [--config <path>] [--inputs]
   nebula doctor [--json] [--config <path>]
   nebula version
 
@@ -259,6 +265,167 @@ function cmdInstall(args, flags) {
     for (const ph of placeholders) console.log(`  - ${ph}`);
   }
   console.log("\nRestart Antigravity or reload MCP Servers from Customizations.");
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function changedTopLevelFields(actual, expected) {
+  const keys = [...new Set([...entryKeys(actual), ...entryKeys(expected)])];
+  const fields = keys.filter((key) => stableStringify(actual?.[key]) !== stableStringify(expected?.[key])).sort();
+  if (fields.length === 0 && entryKeys(actual).length === 0 && entryKeys(expected).length === 0) {
+    if (stableStringify(actual) !== stableStringify(expected)) fields.push("(entry)");
+  }
+  return fields;
+}
+
+// Merge a template entry with the user's current entry: template structure wins,
+// but values that replaced template placeholders (API keys, paths) are preserved.
+function mergeTemplateEntry(template, actual, force, preserved = []) {
+  if (force) return structuredClone(template);
+  if (Array.isArray(template) && Array.isArray(actual)) {
+    return template.map((tplItem, i) =>
+      i < actual.length ? mergeTemplateEntry(tplItem, actual[i], false, preserved) : structuredClone(tplItem)
+    );
+  }
+  if (isPlainObject(template) && isPlainObject(actual)) {
+    const out = structuredClone(template);
+    for (const key of Object.keys(actual)) {
+      if (!Object.prototype.hasOwnProperty.call(template, key)) {
+        out[key] = structuredClone(actual[key]);
+      } else {
+        out[key] = mergeTemplateEntry(template[key], actual[key], false, preserved);
+      }
+    }
+    return out;
+  }
+  if (typeof template === "string" && typeof actual === "string" && template !== actual) {
+    const templatePlaceholders = template.match(/<[A-Z0-9_]+>/g);
+    const actualPlaceholders = actual.match(/<[A-Z0-9_]+>/g);
+    if (templatePlaceholders && !actualPlaceholders) {
+      for (const ph of templatePlaceholders) {
+        if (!preserved.includes(ph)) preserved.push(ph);
+      }
+      return actual;
+    }
+  }
+  return structuredClone(template);
+}
+
+function cmdUpdate(args, flags) {
+  if (flags.all && (args.length > 0 || flags.bundle)) {
+    logError("Use either --all or explicit server names/--bundle, not both.");
+    process.exit(1);
+  }
+  if (flags.bundle) {
+    const b = bundlesData.bundles[flags.bundle];
+    if (!b) {
+      logError(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
+      process.exit(1);
+    }
+  }
+
+  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  if (!fs.existsSync(targetPath)) {
+    logError(`Config not found: ${targetPath}`);
+    process.exit(1);
+  }
+  const { data } = loadConfig(targetPath);
+  const template = exampleConfig.mcpServers || {};
+
+  let selected;
+  if (flags.bundle) {
+    selected = new Set([...args, ...bundlesData.bundles[flags.bundle].servers]);
+  } else if (flags.all) {
+    selected = new Set(Object.keys(template));
+  } else if (args.length > 0) {
+    selected = new Set(args);
+  } else {
+    selected = new Set(Object.keys(data.mcpServers).filter((id) => Object.prototype.hasOwnProperty.call(template, id)));
+  }
+
+  const unknown = [...selected].filter((id) => !Object.prototype.hasOwnProperty.call(template, id));
+  if (unknown.length > 0) {
+    logError(`Unknown server(s): ${unknown.join(", ")}`);
+    process.exit(1);
+  }
+
+  const pending = [];
+  const unchanged = [];
+  const notInstalled = [];
+  for (const id of [...selected].sort()) {
+    if (!Object.prototype.hasOwnProperty.call(data.mcpServers, id)) {
+      notInstalled.push(id);
+      continue;
+    }
+    const actual = data.mcpServers[id];
+    const preserved = [];
+    const merged = mergeTemplateEntry(template[id], actual, flags.force, preserved);
+    if (stableStringify(merged) === stableStringify(actual)) {
+      unchanged.push(id);
+      continue;
+    }
+    const changedFields = changedTopLevelFields(actual, merged);
+    if (changedFields.length === 0) changedFields.push("(entry)");
+    const change = { id, changedFields };
+    if (preserved.length > 0) change.preserved = preserved;
+    pending.push({ ...change, merged });
+  }
+
+  const apply = Boolean(flags.apply && !flags.dryRun);
+  let backup = null;
+  let applied = false;
+  if (apply && pending.length > 0) {
+    for (const item of pending) data.mcpServers[item.id] = item.merged;
+    backup = `${targetPath}.bak`;
+    fs.copyFileSync(targetPath, backup);
+    fs.writeFileSync(targetPath, JSON.stringify(data, null, 2) + "\n", "utf8");
+    applied = true;
+  }
+
+  const changes = pending.map(({ merged, ...item }) => ({
+    ...item,
+    status: applied ? "updated" : "would-update",
+  }));
+
+  if (flags.json) {
+    const report = { configPath: targetPath, applied, backup, changes, unchanged, notInstalled };
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    return;
+  }
+
+  console.log(`Config: ${targetPath}`);
+  if (changes.length === 0) {
+    console.log("Already up to date.");
+  } else {
+    const heading = applied
+      ? paint(`Updated (${changes.length}):`, COLOR.green)
+      : paint(`Outdated (${changes.length}):`, COLOR.yellow);
+    console.log(heading);
+    for (const item of changes) {
+      const label = applied ? paint("updated", COLOR.green) : paint("would update", COLOR.yellow);
+      console.log(`  - ${item.id.padEnd(22)} ${label} (changed: ${item.changedFields.join(", ")})`);
+      if (item.preserved?.length) {
+        console.log(`    keeping existing value for ${item.preserved.join(", ")} (use --force to overwrite)`);
+      }
+    }
+  }
+  if (notInstalled.length > 0) {
+    console.log(`Not installed (${notInstalled.length}): ${notInstalled.join(", ")}`);
+  }
+  const outdatedCount = changes.length;
+  console.log(
+    `\nSummary: ${outdatedCount} ${applied ? "updated" : "outdated"}, ${unchanged.length} up to date, ${notInstalled.length} not installed`
+  );
+  if (applied) {
+    console.log(`Backup saved: ${backup}`);
+    console.log("\nRestart Antigravity or reload MCP Servers from Customizations.");
+  } else if (flags.dryRun && flags.apply) {
+    console.log("[dry-run] No files were modified.");
+  } else if (changes.length > 0) {
+    console.log("No files were modified. Run with --apply to write updates (a .bak backup will be created).");
+  }
 }
 
 function listBundledSkills() {
@@ -735,24 +902,142 @@ function exportCodexToml(servers) {
   return blocks.join("\n\n") + "\n";
 }
 
-function cmdExport(flags) {
-  const clientAliases = {
-    claude: "claude",
-    "claude-desktop": "claude",
-    "claude-code": "claude",
-    cursor: "cursor",
-    generic: "generic",
-    vscode: "vscode",
-    codex: "codex",
+const EXPORT_CLIENT_ALIASES = {
+  claude: "claude",
+  "claude-desktop": "claude",
+  "claude-code": "claude",
+  cursor: "cursor",
+  generic: "generic",
+  vscode: "vscode",
+  codex: "codex",
+};
+const EXPORT_ALL_CLIENTS = ["claude", "cursor", "vscode", "codex"];
+const EXPORT_FILENAMES = {
+  claude: "claude.json",
+  cursor: "cursor.json",
+  vscode: "vscode.json",
+  codex: "codex.toml",
+};
+const SENSITIVE_PLACEHOLDER = /(^|_)(API_KEY|KEY|TOKEN|SECRET|PASSWORD|PASS|AUTH|CREDENTIAL|PAT)($|_)/;
+
+function isSensitivePlaceholder(placeholder) {
+  const name = placeholder.slice(1, -1).toUpperCase();
+  return SENSITIVE_PLACEHOLDER.test(name);
+}
+
+function applyVscodeInputs(servers) {
+  const inputs = [];
+  const ids = new Map();
+  const inputIdFor = (placeholder) => {
+    if (ids.has(placeholder)) return ids.get(placeholder);
+    const base = placeholder.slice(1, -1).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "value";
+    let id = base;
+    let n = 2;
+    while ([...ids.values()].includes(id)) id = `${base}-${n++}`;
+    ids.set(placeholder, id);
+    inputs.push({
+      type: "promptString",
+      id,
+      description: `Enter value for ${placeholder}`,
+      password: true,
+    });
+    return id;
   };
-  if (!flags.client) {
-    logError(`Specify --client <${[...new Set(Object.keys(clientAliases))].join("|")}>.`);
+  const convertString = (value) =>
+    value.replace(/<[A-Z0-9_]+>/g, (placeholder) =>
+      isSensitivePlaceholder(placeholder) ? `\${input:${inputIdFor(placeholder)}}` : placeholder
+    );
+  const convert = (value) => {
+    if (typeof value === "string") return convertString(value);
+    if (Array.isArray(value)) return value.map(convert);
+    if (value && typeof value === "object") {
+      const out = {};
+      for (const [k, v] of Object.entries(value)) out[k] = convert(v);
+      return out;
+    }
+    return value;
+  };
+  return { servers: convert(servers), inputs };
+}
+
+function buildClientExport(client, servers, options = {}) {
+  const format = client === "codex" ? "toml" : "json";
+  if (client === "codex") {
+    return { format, content: exportCodexToml(servers) };
+  }
+  if (client === "vscode") {
+    let source = servers;
+    let inputs = [];
+    if (options.inputs) {
+      const transformed = applyVscodeInputs(servers);
+      source = transformed.servers;
+      inputs = transformed.inputs;
+    }
+    const vscodeServers = {};
+    for (const [id, entry] of Object.entries(source)) {
+      const next = { ...entry };
+      if (typeof entry.url === "string" && !next.type) next.type = "http";
+      else if (typeof entry.command === "string" && !next.type) next.type = "stdio";
+      vscodeServers[id] = next;
+    }
+    const payload = { servers: vscodeServers };
+    if (options.inputs && inputs.length > 0) payload.inputs = inputs;
+    return { format, content: JSON.stringify(payload, null, 2) + "\n" };
+  }
+  return { format, content: JSON.stringify({ mcpServers: servers }, null, 2) + "\n" };
+}
+
+function safeOutPath(rootDir, filename) {
+  const root = path.resolve(rootDir);
+  const outPath = path.resolve(root, filename);
+  if (!outPath.startsWith(root + path.sep)) {
+    logError(`Refusing to write outside output directory: ${outPath}`);
     process.exit(1);
   }
-  const client = clientAliases[flags.client.toLowerCase()];
-  if (!client) {
-    logError(`Unknown client "${flags.client}". Supported: ${Object.keys(clientAliases).join(", ")}`);
+  if (fs.existsSync(outPath) && fs.lstatSync(outPath).isSymbolicLink()) {
+    logError(`Refusing to overwrite symlink: ${outPath}`);
     process.exit(1);
+  }
+  return outPath;
+}
+
+function writeExportFile(outPath, content) {
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, content, "utf8");
+}
+
+function cmdExport(flags) {
+  if (flags.out && flags.outDir) {
+    logError("Use either --out <path> or --out-dir <dir>, not both.");
+    process.exit(1);
+  }
+  if (flags.all && flags.client) {
+    logError("Use either --client <name> or --all, not both.");
+    process.exit(1);
+  }
+  const multi = Boolean(flags.all || (flags.outDir && !flags.client));
+  let clients;
+  if (multi) {
+    if (!flags.outDir) {
+      logError("Specify --out-dir <dir> when using --all.");
+      process.exit(1);
+    }
+    clients = [...EXPORT_ALL_CLIENTS];
+  } else {
+    if (!flags.client) {
+      logError(`Specify --client <${[...new Set(Object.keys(EXPORT_CLIENT_ALIASES))].join("|")}> or --all --out-dir <dir>.`);
+      process.exit(1);
+    }
+    const client = EXPORT_CLIENT_ALIASES[flags.client.toLowerCase()];
+    if (!client) {
+      logError(`Unknown client "${flags.client}". Supported: ${Object.keys(EXPORT_CLIENT_ALIASES).join(", ")}`);
+      process.exit(1);
+    }
+    if (flags.inputs && client !== "vscode") {
+      logError("--inputs is only supported with --client vscode.");
+      process.exit(1);
+    }
+    clients = [client];
   }
 
   const targetPath = path.resolve(flags.config || defaultConfigPath());
@@ -764,40 +1049,34 @@ function cmdExport(flags) {
 
   const sortedEntries = Object.entries(data.mcpServers).sort(([a], [b]) => a.localeCompare(b));
   const servers = Object.fromEntries(sortedEntries);
-  let content;
-  if (client === "codex") {
-    content = exportCodexToml(servers);
-  } else if (client === "vscode") {
-    const vscodeServers = {};
-    for (const [id, entry] of Object.entries(servers)) {
-      const next = { ...entry };
-      if (typeof entry.url === "string" && !next.type) next.type = "http";
-      else if (typeof entry.command === "string" && !next.type) next.type = "stdio";
-      vscodeServers[id] = next;
-    }
-    content = JSON.stringify({ servers: vscodeServers }, null, 2) + "\n";
-  } else {
-    content = JSON.stringify({ mcpServers: servers }, null, 2) + "\n";
-  }
+  const outDir = flags.outDir ? path.resolve(flags.outDir) : null;
+  if (outDir) fs.mkdirSync(outDir, { recursive: true });
 
-  const format = client === "codex" ? "toml" : "json";
-  let outPath = null;
-  if (flags.out) {
-    outPath = path.resolve(flags.out);
-    fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, content, "utf8");
+  const results = [];
+  for (const client of clients) {
+    const { format, content } = buildClientExport(client, servers, { inputs: flags.inputs });
+    let outPath = null;
+    if (flags.out) {
+      outPath = path.resolve(flags.out);
+    } else if (outDir) {
+      const filename = EXPORT_FILENAMES[client] || `${client}.json`;
+      outPath = safeOutPath(outDir, filename);
+    }
+    if (outPath) writeExportFile(outPath, content);
+    results.push({ client, format, servers: sortedEntries.length, out: outPath, content });
   }
 
   if (flags.json) {
-    process.stdout.write(
-      JSON.stringify({ client, format, servers: sortedEntries.length, out: outPath, content }, null, 2) + "\n"
-    );
+    const payload = multi ? results : results[0];
+    process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
     return;
   }
-  if (outPath) {
-    console.log(`Exported ${client} config (${sortedEntries.length} server(s)) -> ${outPath}`);
-  } else {
-    process.stdout.write(content);
+  for (const result of results) {
+    if (result.out) {
+      console.log(`Exported ${result.client} config (${result.servers} server(s)) -> ${result.out}`);
+    } else {
+      process.stdout.write(result.content);
+    }
   }
 }
 
@@ -1103,6 +1382,7 @@ else if (cmd === "bundles") cmdBundles(flags);
 else if (cmd === "skills") cmdSkills(flags);
 else if (cmd === "init") await cmdInit(flags);
 else if (cmd === "install") cmdInstall(args, flags);
+else if (cmd === "update") cmdUpdate(args, flags);
 else if (cmd === "uninstall" || cmd === "remove" || cmd === "rm") cmdUninstall(args, flags);
 else if (cmd === "install-skill") cmdInstallSkill(args, flags);
 else if (cmd === "status" || cmd === "audit") cmdStatus(flags);

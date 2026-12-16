@@ -10,7 +10,7 @@ Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supa
 
 **Bahasa Indonesia** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-1.1.0-7C3AED?style=flat-square)](package.json)
+[![Version](https://img.shields.io/badge/version-1.2.0-7C3AED?style=flat-square)](package.json)
 [![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
 [![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
 [![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#struktur-repository)
@@ -142,12 +142,13 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `skills` | Tampilkan daftar skill bawaan di repo ini | `--json` |
 | `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
 | `install [server...]` | Gabungkan MCP terpilih ke `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
+| `update [server...]` | Sinkronkan entry terpasang dengan template terbaru (preview default; `--apply` menulis dengan backup `.bak`; nilai placeholder terisi dipertahankan kecuali `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
 | `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--json`, `--config <path>` |
 | `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--json`, `--repo-only`, `--config <path>` |
 | `diff` | Bandingkan entry config target vs template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, placeholder kosong) | `--json`, `--config <path>` |
-| `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--json`, `--config <path>`, `-o, --out <path>` |
+| `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--json`, `--config <path>` |
 | `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
 
@@ -176,6 +177,12 @@ node bin/cli.js validate --repo-only
 node bin/cli.js diff
 node bin/cli.js diff --json
 
+# Terapkan pembaruan template ke entry terpasang (backup `.bak`, nilai terisi aman)
+node bin/cli.js update
+node bin/cli.js update --apply
+node bin/cli.js update --bundle core-dev --json
+node bin/cli.js update figma --force --apply
+
 # Wizard interaktif (atau non-interaktif dengan --yes)
 node bin/cli.js init
 node bin/cli.js init --yes --bundle 3d-creative --dry-run
@@ -188,6 +195,13 @@ node bin/cli.js validate --json --repo-only
 # Ekspor config yang sama ke client lain
 node bin/cli.js export --client vscode --out ./.vscode/mcp.json
 node bin/cli.js export --client codex --out ~/.codex/config.toml
+
+# Ekspor semua client sekaligus ke satu direktori (claude.json, cursor.json, vscode.json, codex.toml)
+node bin/cli.js export --all --out-dir ./exported
+node bin/cli.js export --all --out-dir ./exported --json
+
+# VS Code: ubah placeholder sensitif menjadi promptString inputs (${input:...})
+node bin/cli.js export --client vscode --inputs --out ./.vscode/mcp.json
 
 # Hapus server atau bundle yang tidak dipakai (backup `.bak` tetap dibuat)
 node bin/cli.js uninstall playwright
@@ -210,8 +224,9 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 | `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
 | `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
 | `diff` | Array `[{ id, status, changedFields?, placeholders? }]` — `status`: `unchanged` / `modified` / `missing-in-template` / `missing-in-config` |
+| `update` | `{ configPath, applied, backup, changes: [{ id, changedFields, preserved?, status }], unchanged, notInstalled }` — `status`: `updated` / `would-update` |
 | `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
-| `export` | Envelope `{ client, format, servers, out, content }` |
+| `export` | Envelope `{ client, format, servers, out, content }`; mode `--all`/`--out-dir` mengembalikan array envelope (satu per client) |
 
 ## Lokasi Config MCP
 
@@ -219,8 +234,13 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 | --- | --- |
 | **Antigravity (Global — default CLI)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
 | **Override lewat ENV** | Set `NEBULA_MCP_CONFIG=/path/ke/mcp_config.json` |
-| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` |
-| **Cursor / Codex / VS Code** | Salin isi `mcpServers` ke pengaturan MCP masing-masing client |
+| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` · Linux: `~/.config/Claude/claude_desktop_config.json` |
+| **Claude Code** | User scope: `~/.claude.json` · Project: `.mcp.json` |
+| **Cursor** | Global: `~/.cursor/mcp.json` · Project: `.cursor/mcp.json` |
+| **VS Code** | Workspace: `.vscode/mcp.json` · User: jalankan *MCP: Open User Configuration* dari Command Palette |
+| **Codex** | `~/.codex/config.toml` |
+
+> Ekspor multi-client `node bin/cli.js export --all --out-dir <dir>` menulis nama file tetap: `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`. Ekspor menolak menimpa symlink atau menulis di luar direktori output. Untuk Claude/Cursor, file berisi `mcpServers` (Claude Desktop/Codex bisa langsung memakai isinya; untuk Claude Code/Cursor salin/merge entry sesuai lokasi di atas).
 
 > Skill juga bisa diarahkan lewat `NEBULA_SKILLS_DIR`. Nama variabel lama `AG_MCP_CONFIG` / `AG_SKILLS_DIR` masih dibaca sebagai fallback.
 

@@ -61,15 +61,15 @@ test("list, search, bundles, skills, version, and doctor succeed", () => {
 
   const versionRes = runCli("version");
   assert.equal(versionRes.status, 0);
-  assert.match(versionRes.stdout, /Nebula MCP Suite v1\.1\.0/);
+  assert.match(versionRes.stdout, /Nebula MCP Suite v1\.2\.0/);
 
   const versionFlag = runCli("--version");
   assert.equal(versionFlag.status, 0);
-  assert.match(versionFlag.stdout, /Nebula MCP Suite v1\.1\.0/);
+  assert.match(versionFlag.stdout, /Nebula MCP Suite v1\.2\.0/);
 
   const docRes = runCli("doctor");
   assert.equal(docRes.status, 0);
-  assert.match(docRes.stdout, /Nebula MCP Suite v1\.1\.0/);
+  assert.match(docRes.stdout, /Nebula MCP Suite v1\.2\.0/);
   assert.match(docRes.stdout, /Catalog servers: 39/);
   assert.match(docRes.stdout, /Curated bundles: 7/);
   assert.match(docRes.stdout, /Bundled skills:\s+2/);
@@ -334,6 +334,108 @@ test("export generates Claude/Cursor, VS Code, and Codex configs and supports --
   }
 });
 
+test("export --all/--out-dir writes per-client files, stays inside out-dir, and supports VS Code --inputs", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-export-all-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+    const installed = runCli("install", "figma", "context7", "manim", "--config", cfgPath);
+    assert.equal(installed.status, 0);
+
+    // --all --out-dir writes one documented file per client
+    const outDir = path.join(tmp, "all-out");
+    const all = runCli("export", "--all", "--out-dir", outDir, "--config", cfgPath);
+    assert.equal(all.status, 0);
+    for (const file of ["claude.json", "cursor.json", "vscode.json", "codex.toml"]) {
+      assert.equal(fs.existsSync(path.join(outDir, file)), true, `${file} should exist`);
+    }
+    assert.match(all.stdout, /Exported claude config \(3 server\(s\)\)/);
+    assert.match(all.stdout, /Exported codex config \(3 server\(s\)\)/);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(outDir, "claude.json"), "utf8")).mcpServers.figma.type, undefined);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(outDir, "vscode.json"), "utf8")).servers.figma.type, "stdio");
+    assert.match(fs.readFileSync(path.join(outDir, "codex.toml"), "utf8"), /\[mcp_servers\.figma\]/);
+
+    // --out-dir without --client implies --all
+    const impliedDir = path.join(tmp, "implied-out");
+    const implied = runCli("export", "--out-dir", impliedDir, "--config", cfgPath);
+    assert.equal(implied.status, 0);
+    assert.equal(fs.existsSync(path.join(impliedDir, "codex.toml")), true);
+    assert.equal(fs.existsSync(path.join(impliedDir, "vscode.json")), true);
+
+    // Single client into --out-dir uses its documented filename only
+    const singleDir = path.join(tmp, "single-out");
+    const single = runCli("export", "--client", "cursor", "--out-dir", singleDir, "--config", cfgPath);
+    assert.equal(single.status, 0);
+    assert.equal(fs.existsSync(path.join(singleDir, "cursor.json")), true);
+    assert.equal(fs.existsSync(path.join(singleDir, "claude.json")), false);
+
+    // --json in multi mode returns a parseable list of envelopes with clean stdout
+    const jsonDir = path.join(tmp, "json-out");
+    const jsonRes = runCli("export", "--all", "--out-dir", jsonDir, "--json", "--config", cfgPath, {
+      env: { ...process.env, FORCE_COLOR: "1" },
+    });
+    assert.equal(jsonRes.status, 0);
+    assert.equal(jsonRes.stdout.includes("\x1b["), false);
+    const list = JSON.parse(jsonRes.stdout);
+    assert.ok(Array.isArray(list));
+    assert.deepEqual(list.map((r) => r.client), ["claude", "cursor", "vscode", "codex"]);
+    for (const row of list) {
+      assert.ok(row.out.startsWith(jsonDir + path.sep));
+      assert.equal(row.servers, 3);
+      assert.equal(fs.existsSync(row.out), true);
+      assert.ok(row.content.length > 0);
+    }
+
+    // Invalid flag combinations are rejected
+    assert.notEqual(runCli("export", "--all", "--config", cfgPath).status, 0);
+    assert.notEqual(runCli("export", "--all", "--client", "claude", "--out-dir", outDir, "--config", cfgPath).status, 0);
+    assert.notEqual(
+      runCli("export", "--client", "claude", "--out", path.join(tmp, "x.json"), "--out-dir", outDir, "--config", cfgPath).status,
+      0
+    );
+    assert.notEqual(runCli("export", "--client", "claude", "--inputs", "--config", cfgPath).status, 0);
+
+    // Refuses to overwrite a symlink pointing outside the output directory
+    const outside = path.join(tmp, "outside.json");
+    fs.writeFileSync(outside, "ORIGINAL", "utf8");
+    const symlinkDir = path.join(tmp, "symlink-out");
+    fs.mkdirSync(symlinkDir, { recursive: true });
+    fs.symlinkSync(outside, path.join(symlinkDir, "claude.json"));
+    const symlinkRes = runCli("export", "--all", "--out-dir", symlinkDir, "--config", cfgPath);
+    assert.notEqual(symlinkRes.status, 0);
+    assert.match(symlinkRes.stderr, /Refusing to overwrite symlink/);
+    assert.equal(fs.readFileSync(outside, "utf8"), "ORIGINAL");
+
+    // VS Code --inputs converts only sensitive placeholders into ${input:...} with promptString inputs
+    const vscodeInputs = runCli("export", "--client", "vscode", "--inputs", "--config", cfgPath);
+    assert.equal(vscodeInputs.status, 0);
+    const parsed = JSON.parse(vscodeInputs.stdout);
+    assert.equal(parsed.servers.figma.env.FIGMA_API_KEY, "${input:your-figma-api-key}");
+    assert.ok(
+      parsed.inputs.some(
+        (i) => i.type === "promptString" && i.id === "your-figma-api-key" && i.password === true
+      )
+    );
+    assert.equal(parsed.servers.manim.env.MANIM_EXECUTABLE, "<PATH_TO_MANIM_EXECUTABLE>");
+    assert.equal(parsed.inputs.length, 1);
+
+    const noInputs = JSON.parse(runCli("export", "--client", "vscode", "--config", cfgPath).stdout);
+    assert.equal(noInputs.inputs, undefined);
+    assert.equal(noInputs.servers.figma.env.FIGMA_API_KEY, "<YOUR_FIGMA_API_KEY>");
+
+    // In multi mode, --inputs applies to the VS Code output only
+    const inputsAllDir = path.join(tmp, "inputs-all-out");
+    const allInputs = runCli("export", "--all", "--inputs", "--out-dir", inputsAllDir, "--config", cfgPath);
+    assert.equal(allInputs.status, 0);
+    assert.ok(Array.isArray(JSON.parse(fs.readFileSync(path.join(inputsAllDir, "vscode.json"), "utf8")).inputs));
+    assert.equal(
+      JSON.parse(fs.readFileSync(path.join(inputsAllDir, "claude.json"), "utf8")).mcpServers.figma.env.FIGMA_API_KEY,
+      "<YOUR_FIGMA_API_KEY>"
+    );
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("init --yes runs non-interactive bundle installs with dry-run, safe-merge, and guards", () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-init-yes-test-"));
   try {
@@ -481,7 +583,7 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   assert.equal(docRes.status, 0);
   const doc = JSON.parse(docRes.stdout);
   assert.equal(doc.product, "Nebula MCP Suite");
-  assert.equal(doc.version, "1.1.0");
+  assert.equal(doc.version, "1.2.0");
   assert.equal(doc.catalogServers, 39);
   assert.equal(doc.curatedBundles, 7);
   assert.equal(doc.bundledSkills, 2);
@@ -651,6 +753,122 @@ test("diff reports unchanged, modified, missing entries, placeholders, and --jso
     const brokenPath = path.join(tmp, "broken.json");
     fs.writeFileSync(brokenPath, "{ broken");
     const broken = runCli("diff", "--json", "--config", brokenPath);
+    assert.notEqual(broken.status, 0);
+    assert.equal(broken.stdout, "");
+    assert.match(broken.stderr, /Invalid JSON/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("update previews outdated entries, applies with backup while preserving filled values, and supports force/json/bundle", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-update-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+    const installed = runCli("install", "figma", "context7", "manim", "github", "--config", cfgPath);
+    assert.equal(installed.status, 0);
+    const template = JSON.parse(fs.readFileSync(path.join(ROOT, "mcp_config.example.json"), "utf8")).mcpServers;
+
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    cfg.mcpServers.context7.url = "https://old.example.com/mcp";
+    cfg.mcpServers.context7.customField = "keep-me";
+    cfg.mcpServers.figma.args = ["old-arg"];
+    cfg.mcpServers.figma.env.FIGMA_API_KEY = "real-key";
+    cfg.mcpServers.manim.command = "python2";
+    cfg.mcpServers.manim.args = ["C:/custom/manim_server.py"];
+    cfg.mcpServers.manim.env.MANIM_EXECUTABLE = "C:/custom/manim.exe";
+    cfg.mcpServers.github.headers.Authorization = "Bearer real-token";
+    fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2) + "\n");
+    const snapshot = fs.readFileSync(cfgPath, "utf8");
+
+    // Preview (no --apply) changes nothing
+    const preview = runCli("update", "--json", "--config", cfgPath);
+    assert.equal(preview.status, 0);
+    const report = JSON.parse(preview.stdout);
+    assert.equal(report.configPath, cfgPath);
+    assert.equal(report.applied, false);
+    assert.equal(report.backup, null);
+    assert.deepEqual(report.changes.map((c) => c.id), ["context7", "figma", "manim"]);
+    assert.deepEqual(report.unchanged, ["github"]);
+    assert.deepEqual(report.notInstalled, []);
+    assert.ok(report.changes.every((c) => c.status === "would-update"));
+    const figmaChange = report.changes.find((c) => c.id === "figma");
+    assert.deepEqual(figmaChange.changedFields, ["args"]);
+    assert.deepEqual(figmaChange.preserved, ["<YOUR_FIGMA_API_KEY>"]);
+    assert.deepEqual(report.changes.find((c) => c.id === "context7").changedFields, ["url"]);
+    assert.deepEqual(report.changes.find((c) => c.id === "manim").changedFields, ["command"]);
+    assert.equal(fs.readFileSync(cfgPath, "utf8"), snapshot);
+    assert.equal(fs.existsSync(`${cfgPath}.bak`), false);
+
+    const previewText = runCli("update", "--config", cfgPath);
+    assert.equal(previewText.status, 0);
+    assert.match(previewText.stdout, /Outdated \(3\):/);
+    assert.match(previewText.stdout, /figma\s+would update \(changed: args\)/);
+    assert.match(previewText.stdout, /keeping existing value for <YOUR_FIGMA_API_KEY> \(use --force to overwrite\)/);
+    assert.match(previewText.stdout, /Summary: 3 outdated, 1 up to date, 0 not installed/);
+    assert.match(previewText.stdout, /No files were modified\. Run with --apply/);
+    assert.equal(fs.readFileSync(cfgPath, "utf8"), snapshot);
+
+    // --apply --dry-run still writes nothing
+    const dryApply = runCli("update", "--apply", "--dry-run", "--config", cfgPath);
+    assert.equal(dryApply.status, 0);
+    assert.match(dryApply.stdout, /\[dry-run\] No files were modified/);
+    assert.equal(fs.readFileSync(cfgPath, "utf8"), snapshot);
+
+    // --apply writes updates with .bak backup and preserves filled placeholder values/extras
+    const appliedRes = runCli("update", "--apply", "--json", "--config", cfgPath);
+    assert.equal(appliedRes.status, 0);
+    const applied = JSON.parse(appliedRes.stdout);
+    assert.equal(applied.applied, true);
+    assert.equal(applied.backup, `${cfgPath}.bak`);
+    assert.ok(applied.changes.every((c) => c.status === "updated"));
+    assert.equal(fs.existsSync(`${cfgPath}.bak`), true);
+    assert.match(fs.readFileSync(`${cfgPath}.bak`, "utf8"), /https:\/\/old\.example\.com\/mcp/);
+
+    const after = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    assert.equal(after.mcpServers.context7.url, template.context7.url);
+    assert.equal(after.mcpServers.context7.customField, "keep-me");
+    assert.deepEqual(after.mcpServers.figma.args, template.figma.args);
+    assert.equal(after.mcpServers.figma.env.FIGMA_API_KEY, "real-key");
+    assert.equal(after.mcpServers.manim.command, "python");
+    assert.equal(after.mcpServers.manim.args[0], "C:/custom/manim_server.py");
+    assert.equal(after.mcpServers.manim.env.MANIM_EXECUTABLE, "C:/custom/manim.exe");
+    assert.equal(after.mcpServers.github.headers.Authorization, "Bearer real-token");
+
+    // Re-applying reports already up to date and creates no new backup
+    const second = JSON.parse(runCli("update", "--apply", "--json", "--config", cfgPath).stdout);
+    assert.equal(second.applied, false);
+    assert.equal(second.backup, null);
+    assert.deepEqual(second.changes, []);
+    assert.deepEqual(second.unchanged, ["context7", "figma", "github", "manim"]);
+
+    // Filled-only entry is not outdated unless --force is used
+    assert.deepEqual(JSON.parse(runCli("update", "figma", "--json", "--config", cfgPath).stdout).changes, []);
+    const forced = runCli("update", "figma", "--force", "--apply", "--json", "--config", cfgPath);
+    assert.equal(forced.status, 0);
+    const forcedReport = JSON.parse(forced.stdout);
+    assert.deepEqual(forcedReport.changes.map((c) => [c.id, c.changedFields, c.status]), [
+      ["figma", ["env"], "updated"],
+    ]);
+    const afterForce = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    assert.equal(afterForce.mcpServers.figma.env.FIGMA_API_KEY, "<YOUR_FIGMA_API_KEY>");
+
+    // --all includes template servers that are not installed; --bundle filters selection
+    const allRes = JSON.parse(runCli("update", "--all", "--json", "--config", cfgPath).stdout);
+    assert.equal(allRes.changes.length, 0);
+    assert.equal(allRes.unchanged.length, 4);
+    assert.equal(allRes.notInstalled.length, 35);
+    const bundleRes = JSON.parse(runCli("update", "--bundle", "3d-creative", "--json", "--config", cfgPath).stdout);
+    assert.deepEqual(bundleRes.notInstalled, ["3dsmax", "blender", "threejs"]);
+
+    // Guards: unknown args, conflicting flags, missing/broken config
+    assert.notEqual(runCli("update", "does-not-exist", "--config", cfgPath).status, 0);
+    assert.notEqual(runCli("update", "--bundle", "nope", "--config", cfgPath).status, 0);
+    assert.notEqual(runCli("update", "--all", "figma", "--config", cfgPath).status, 0);
+    assert.notEqual(runCli("update", "--config", path.join(tmp, "missing.json")).status, 0);
+    const brokenPath = path.join(tmp, "broken.json");
+    fs.writeFileSync(brokenPath, "{ broken");
+    const broken = runCli("update", "--json", "--config", brokenPath);
     assert.notEqual(broken.status, 0);
     assert.equal(broken.stdout, "");
     assert.match(broken.stderr, /Invalid JSON/);
