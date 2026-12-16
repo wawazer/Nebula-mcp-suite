@@ -59,6 +59,7 @@ Requires **Node.js 20+** (no `npm install`, zero external dependencies).
 git clone https://github.com/wawazer/Nebula-mcp-suite.git
 cd Nebula-mcp-suite
 node bin/cli.js doctor
+node bin/cli.js init
 node bin/cli.js install --bundle core-dev
 
 # Option B: Run directly via npx from GitHub
@@ -138,11 +139,12 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `search <query>` | Search servers by name, summary, or tag | — |
 | `bundles` | Show all curated starter bundles | — |
 | `skills` | List built-in agent skills in this repository | — |
+| `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
 | `install [server...]` | Merge selected servers into `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
 | `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--config <path>` |
-| `validate` | Validate catalog/bundle/example sync plus the target config file | `--config <path>` |
+| `validate` | Validate catalog/bundle/example sync plus the target config file | `--repo-only`, `--config <path>` |
 | `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--config <path>` |
 | `version` | Print the Nebula MCP Suite version | `-v, --version` |
@@ -166,6 +168,11 @@ node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
 # Check installed status & unfilled placeholders, then validate repo data
 node bin/cli.js status
 node bin/cli.js validate
+node bin/cli.js validate --repo-only
+
+# Interactive wizard (or non-interactive with --yes)
+node bin/cli.js init
+node bin/cli.js init --yes --bundle 3d-creative --dry-run
 
 # Export the same config to other clients
 node bin/cli.js export --client vscode --out ./.vscode/mcp.json

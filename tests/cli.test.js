@@ -9,8 +9,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = path.join(ROOT, "bin", "cli.js");
 
-const runCli = (...args) =>
-  spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8" });
+const runCli = (...args) => {
+  let opts = {};
+  if (args.length > 0 && typeof args[args.length - 1] === "object") opts = args.pop();
+  return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", ...opts });
+};
 
 test("catalog, bundles, and mcp_config.example.json stay in sync", () => {
   const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, "catalog.json"), "utf8"));
@@ -158,6 +161,7 @@ test("validate checks repo data and target config status", () => {
     assert.match(okRes.stdout, /PASS  Example config: 39 entries/);
     assert.match(okRes.stdout, /PASS  Bundles: 7 bundles/);
     assert.match(okRes.stdout, /SKIP  Target config not found/);
+    assert.match(okRes.stdout, /Summary: 4 pass, 0 fail, 1 skip, 0 warning/);
     assert.match(okRes.stdout, /Validation passed/);
 
     const brokenCfg = path.join(tmp, "broken.json");
@@ -165,6 +169,7 @@ test("validate checks repo data and target config status", () => {
     const badRes = runCli("validate", "--config", brokenCfg);
     assert.notEqual(badRes.status, 0);
     assert.match(badRes.stdout, /FAIL  Target config/);
+    assert.match(badRes.stdout, /Summary: 4 pass, 1 fail, 0 skip, 0 warning/);
     assert.match(badRes.stdout, /Validation failed/);
 
     const validCfg = path.join(tmp, "valid.json");
@@ -173,6 +178,35 @@ test("validate checks repo data and target config status", () => {
     const goodRes = runCli("validate", "--config", validCfg);
     assert.equal(goodRes.status, 0);
     assert.match(goodRes.stdout, /PASS  Target config:/);
+    assert.match(goodRes.stdout, /Summary: 5 pass, 0 fail, 0 skip, 0 warning/);
+
+    // --repo-only skips the target config even when it is broken or explicitly passed
+    const repoOnly = runCli("validate", "--repo-only", "--config", brokenCfg);
+    assert.equal(repoOnly.status, 0);
+    assert.match(repoOnly.stdout, /SKIP  Target config: skipped \(--repo-only\)/);
+    assert.match(repoOnly.stdout, /Summary: 4 pass, 0 fail, 1 skip, 0 warning/);
+    assert.match(repoOnly.stdout, /Validation passed/);
+
+    // Without --config, a broken default/local config is only a warning (exit 0)
+    const defaultBroken = runCli("validate", { env: { ...process.env, NEBULA_MCP_CONFIG: brokenCfg } });
+    assert.equal(defaultBroken.status, 0);
+    assert.match(defaultBroken.stdout, /WARN  Target config: invalid JSON/);
+    assert.match(defaultBroken.stdout, /use --config <path> to validate strictly/);
+    assert.match(defaultBroken.stdout, /Summary: 4 pass, 0 fail, 0 skip, 1 warning/);
+    assert.match(defaultBroken.stdout, /Validation passed/);
+
+    // Explicit --config still wins over env and is strict
+    const envValidExplicitBroken = runCli("validate", "--config", brokenCfg, {
+      env: { ...process.env, NEBULA_MCP_CONFIG: validCfg },
+    });
+    assert.notEqual(envValidExplicitBroken.status, 0);
+    assert.match(envValidExplicitBroken.stdout, /FAIL  Target config/);
+
+    // Default path valid => PASS
+    const defaultValid = runCli("validate", { env: { ...process.env, NEBULA_MCP_CONFIG: validCfg } });
+    assert.equal(defaultValid.status, 0);
+    assert.match(defaultValid.stdout, /PASS  Target config:/);
+    assert.match(defaultValid.stdout, /Summary: 5 pass, 0 fail, 0 skip, 0 warning/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -295,6 +329,116 @@ test("export generates Claude/Cursor, VS Code, and Codex configs and supports --
     assert.notEqual(badClient.status, 0);
     const noConfig = runCli("export", "--client", "claude", "--config", path.join(tmp, "missing.json"));
     assert.notEqual(noConfig.status, 0);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("init --yes runs non-interactive bundle installs with dry-run, safe-merge, and guards", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-init-yes-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+
+    const noBundle = runCli("init", "--yes", "--config", cfgPath);
+    assert.notEqual(noBundle.status, 0);
+    assert.match(noBundle.stderr, /--yes requires --bundle/);
+    assert.equal(fs.existsSync(cfgPath), false);
+
+    const badBundle = runCli("init", "--yes", "--bundle", "nope", "--config", cfgPath);
+    assert.notEqual(badBundle.status, 0);
+    assert.match(badBundle.stderr, /Unknown bundle "nope"/);
+    assert.equal(fs.existsSync(cfgPath), false);
+
+    const dry = runCli("init", "--yes", "--bundle", "3d-creative", "--dry-run", "--config", cfgPath);
+    assert.equal(dry.status, 0);
+    assert.match(dry.stdout, /Servers to add \(3\): blender, 3dsmax, threejs/);
+    assert.match(dry.stdout, /Placeholders to fill: <PATH_TO_MCP_SERVERS>/);
+    assert.match(dry.stdout, /\[dry-run\] No files were modified/);
+    assert.equal(fs.existsSync(cfgPath), false);
+
+    const first = runCli("init", "--yes", "--bundle", "3d-creative", "--config", cfgPath);
+    assert.equal(first.status, 0);
+    assert.match(first.stdout, /Added\/updated \(3\): blender, 3dsmax, threejs/);
+    const written = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    assert.deepEqual(Object.keys(written.mcpServers).sort(), ["3dsmax", "blender", "threejs"]);
+
+    // Existing customized entry must survive a repeated non-interactive init
+    written.mcpServers.blender = { command: "custom-python", env: { CUSTOM_KEEP: "yes" } };
+    fs.writeFileSync(cfgPath, JSON.stringify(written, null, 2));
+
+    const second = runCli("init", "--yes", "--bundle", "3d-creative", "--config", cfgPath);
+    assert.equal(second.status, 0);
+    assert.match(second.stdout, /Servers skipped — already installed \(3\)/);
+    assert.match(second.stdout, /Skipped existing \(3/);
+    const after = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    assert.deepEqual(after.mcpServers.blender, { command: "custom-python", env: { CUSTOM_KEEP: "yes" } });
+
+    // Invalid target JSON is rejected without overwriting
+    const brokenPath = path.join(tmp, "broken.json");
+    fs.writeFileSync(brokenPath, "{ invalid");
+    const broken = runCli("init", "--yes", "--bundle", "core-dev", "--config", brokenPath);
+    assert.notEqual(broken.status, 0);
+    assert.equal(fs.readFileSync(brokenPath, "utf8"), "{ invalid");
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("init interactive supports bundle/skills, category picker, cancel, invalid retry, and EOF fallback", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-init-interactive-test-"));
+  try {
+    // Bundle mode + install both bundled skills
+    const cfg1 = path.join(tmp, "bundle.json");
+    const skillsDir = path.join(tmp, "skills");
+    const res1 = runCli("init", "--config", cfg1, "--skills-dir", skillsDir, {
+      input: "1\n1\ny\ny\n",
+      timeout: 10000,
+    });
+    assert.equal(res1.status, 0);
+    assert.match(res1.stdout, /Selected bundle: core-dev/);
+    assert.match(res1.stdout, /Servers to add \(7\): git, github, filesystem, context7, fetch, memory, sequential-thinking/);
+    assert.match(res1.stdout, /Skills to install \(2\): nebula-image-first-ui, nebula-motion/);
+    assert.match(res1.stdout, /Installed \(2\): nebula-image-first-ui, nebula-motion/);
+    const cfg1Data = JSON.parse(fs.readFileSync(cfg1, "utf8"));
+    assert.equal(Object.keys(cfg1Data.mcpServers).length, 7);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-motion", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-image-first-ui", "SKILL.md")), true);
+
+    // Category picker by number, multi-select numbers, confirm
+    const cfg2 = path.join(tmp, "category.json");
+    const res2 = runCli("init", "--config", cfg2, { input: "2\n1\n1,3\nn\nn\ny\n", timeout: 10000 });
+    assert.equal(res2.status, 0);
+    assert.match(res2.stdout, /Servers to add \(2\): 21st, cursor-talk-to-figma/);
+    const cfg2Data = JSON.parse(fs.readFileSync(cfg2, "utf8"));
+    assert.deepEqual(Object.keys(cfg2Data.mcpServers).sort(), ["21st", "cursor-talk-to-figma"]);
+
+    // Invalid mode input is retried, then default bundle selected via empty answer
+    const cfg3 = path.join(tmp, "retry.json");
+    const res3 = runCli("init", "--config", cfg3, { input: "9\n\n1\nn\ny\n", timeout: 10000 });
+    assert.equal(res3.status, 0);
+    assert.match(res3.stdout, /Enter 1, 2, or q/);
+    assert.equal(Object.keys(JSON.parse(fs.readFileSync(cfg3, "utf8")).mcpServers).length, 7);
+
+    // Declining confirmation writes nothing
+    const cfg4 = path.join(tmp, "cancel.json");
+    const res4 = runCli("init", "--config", cfg4, { input: "1\n3\nn\nn\n", timeout: 10000 });
+    assert.equal(res4.status, 0);
+    assert.match(res4.stdout, /Cancelled\. No changes made\./);
+    assert.equal(fs.existsSync(cfg4), false);
+
+    // Explicit q cancels immediately
+    const cfg5 = path.join(tmp, "q.json");
+    const res5 = runCli("init", "--config", cfg5, { input: "q\n", timeout: 10000 });
+    assert.equal(res5.status, 0);
+    assert.match(res5.stdout, /Cancelled\. No changes made\./);
+    assert.equal(fs.existsSync(cfg5), false);
+
+    // Empty/closed non-TTY stdin must fall back safely instead of hanging
+    const cfg6 = path.join(tmp, "eof.json");
+    const res6 = runCli("init", "--config", cfg6, { input: "", timeout: 10000 });
+    assert.equal(res6.status, 0);
+    assert.match(res6.stdout, /Cancelled\. No changes made\./);
+    assert.equal(fs.existsSync(cfg6), false);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

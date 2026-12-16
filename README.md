@@ -59,6 +59,7 @@ Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal).
 git clone https://github.com/wawazer/Nebula-mcp-suite.git
 cd Nebula-mcp-suite
 node bin/cli.js doctor
+node bin/cli.js init
 node bin/cli.js install --bundle core-dev
 
 # Opsi B: Langsung lewat npx dari GitHub
@@ -138,11 +139,12 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | — |
 | `bundles` | Tampilkan semua paket bundle kurasi | — |
 | `skills` | Tampilkan daftar skill bawaan di repo ini | — |
+| `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--config <path>`, `--skills-dir <path>` |
 | `install [server...]` | Gabungkan MCP terpilih ke `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--config <path>` |
 | `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--config <path>` |
-| `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--config <path>` |
+| `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--repo-only`, `--config <path>` |
 | `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--config <path>` |
 | `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
@@ -166,6 +168,11 @@ node bin/cli.js install --bundle core-dev --config ./my-mcp-config.json
 # Cek status & placeholder yang belum diisi, lalu validasi data repo
 node bin/cli.js status
 node bin/cli.js validate
+node bin/cli.js validate --repo-only
+
+# Wizard interaktif (atau non-interaktif dengan --yes)
+node bin/cli.js init
+node bin/cli.js init --yes --bundle 3d-creative --dry-run
 
 # Ekspor config yang sama ke client lain
 node bin/cli.js export --client vscode --out ./.vscode/mcp.json

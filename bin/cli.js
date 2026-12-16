@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import readline from "node:readline/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -24,13 +25,15 @@ const defaultSkillsDir = () =>
 const SKILLS_SRC = path.join(ROOT, "skills");
 
 function parseArgs(argv) {
-  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, version: false, help: false };
+  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, version: false, help: false, repoOnly: false, yes: false };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--force" || a === "-f") flags.force = true;
     else if (a === "--dry-run") flags.dryRun = true;
     else if (a === "--version" || a === "-v") flags.version = true;
+    else if (a === "--repo-only") flags.repoOnly = true;
+    else if (a === "--yes" || a === "-y") flags.yes = true;
     else if ((a === "--bundle" || a === "-b") && argv[i + 1]) flags.bundle = argv[++i];
     else if ((a === "--category" || a === "-c") && argv[i + 1]) flags.category = argv[++i];
     else if (a === "--config" && argv[i + 1]) flags.config = argv[++i];
@@ -56,13 +59,14 @@ Usage:
   nebula search <query>
   nebula bundles
   nebula skills
+  nebula init [--bundle <name>] [--yes] [--dry-run] [--config <path>] [--skills-dir <path>]
   nebula install <server...> [--force] [--dry-run] [--config <path>]
   nebula install --bundle <name> [--force] [--dry-run] [--config <path>]
   nebula uninstall <server...> [--dry-run] [--config <path>]
   nebula uninstall --bundle <name> [--dry-run] [--config <path>]
   nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]
   nebula status [--config <path>]
-  nebula validate [--config <path>]
+  nebula validate [--repo-only] [--config <path>]
   nebula export --client <claude|cursor|vscode|codex> [--config <path>] [--out <path>]
   nebula doctor [--config <path>]
   nebula version`);
@@ -402,10 +406,24 @@ function cmdStatus(flags) {
 
 function cmdValidate(flags) {
   let failures = 0;
-  const pass = (msg) => console.log(`PASS  ${msg}`);
+  let passes = 0;
+  let skips = 0;
+  let warnings = 0;
+  const pass = (msg) => {
+    passes++;
+    console.log(`PASS  ${msg}`);
+  };
   const fail = (msg) => {
     failures++;
     console.log(`FAIL  ${msg}`);
+  };
+  const skip = (msg) => {
+    skips++;
+    console.log(`SKIP  ${msg}`);
+  };
+  const warn = (msg) => {
+    warnings++;
+    console.log(`WARN  ${msg}`);
   };
   const section = (title, issues, okMessage) => {
     if (issues.length === 0) pass(`${title}: ${okMessage}`);
@@ -476,30 +494,37 @@ function cmdValidate(flags) {
   }
   section("Bundles", bundleIssues, `${bundleNames.length} bundles reference valid servers`);
 
-  // Target config (optional)
+  // Target config (optional). Explicit --config failures are strict;
+  // an invalid/default local config is only a warning so repo validation stays usable.
   const targetPath = path.resolve(flags.config || defaultConfigPath());
-  if (!fs.existsSync(targetPath)) {
-    console.log(`SKIP  Target config not found: ${targetPath}`);
+  const explicitConfig = Boolean(flags.config);
+  const targetFail = (msg) => (explicitConfig ? fail(msg) : warn(`${msg} (use --config <path> to validate strictly)`));
+  if (flags.repoOnly) {
+    skip("Target config: skipped (--repo-only)");
+  } else if (!fs.existsSync(targetPath)) {
+    skip(`Target config not found: ${targetPath}`);
   } else {
     try {
       const parsed = JSON.parse(fs.readFileSync(targetPath, "utf8"));
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) fail("Target config: root must be a JSON object");
-      else if (!parsed.mcpServers || typeof parsed.mcpServers !== "object" || Array.isArray(parsed.mcpServers)) {
-        fail("Target config: missing or invalid mcpServers object");
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        targetFail("Target config: root must be a JSON object");
+      } else if (!parsed.mcpServers || typeof parsed.mcpServers !== "object" || Array.isArray(parsed.mcpServers)) {
+        targetFail("Target config: missing or invalid mcpServers object");
       } else {
         const count = Object.keys(parsed.mcpServers).length;
         pass(`Target config: ${targetPath} valid (${count} server entries)`);
       }
     } catch (err) {
-      fail(`Target config: invalid JSON at ${targetPath}: ${err.message}`);
+      targetFail(`Target config: invalid JSON at ${targetPath}: ${err.message}`);
     }
   }
 
+  console.log(`\nSummary: ${passes} pass, ${failures} fail, ${skips} skip, ${warnings} warning`);
   if (failures > 0) {
-    console.log(`\nValidation failed: ${failures} issue(s).`);
+    console.log("Validation failed.");
     process.exit(1);
   }
-  console.log("\nValidation passed.");
+  console.log("Validation passed.");
 }
 
 function tomlString(value) {
@@ -593,6 +618,264 @@ function cmdExport(flags) {
   }
 }
 
+class PromptCancelled extends Error {}
+
+function createPrompter() {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  let closed = false;
+  const lineQueue = [];
+  const waiters = [];
+  rl.on("line", (line) => {
+    if (waiters.length > 0) waiters.shift().resolve(line);
+    else lineQueue.push(line);
+  });
+  rl.once("close", () => {
+    closed = true;
+    while (waiters.length > 0) waiters.shift().resolve(null);
+  });
+  rl.on("SIGINT", () => {
+    rl.close();
+    console.log("\nCancelled. No changes made.");
+    process.exit(130);
+  });
+  return {
+    ask(query) {
+      process.stdout.write(query);
+      if (lineQueue.length > 0) return Promise.resolve(lineQueue.shift());
+      if (closed) return Promise.resolve(null);
+      return new Promise((resolve) => waiters.push({ resolve }));
+    },
+    close() {
+      if (!closed) rl.close();
+    },
+  };
+}
+
+async function askText(prompter, query) {
+  const ans = await prompter.ask(query);
+  if (ans === null) throw new PromptCancelled();
+  return ans.trim();
+}
+
+async function askValid(prompter, query, validateFn, errorMsg) {
+  while (true) {
+    const ans = await askText(prompter, query);
+    if (validateFn(ans)) return ans;
+    console.log(errorMsg);
+  }
+}
+
+const isYesNo = (a) => a === "" || /^(y|yes|n|no)$/i.test(a);
+const isYes = (a) => /^y/i.test(a);
+
+function parseServerSelection(input, servers) {
+  const tokens = input
+    .split(/[\s,]+/)
+    .filter(Boolean)
+    .map((t) => t.toLowerCase());
+  if (tokens.length === 0) return null;
+  const ids = new Set();
+  for (const t of tokens) {
+    if (t === "all" || t === "*") {
+      servers.forEach((s) => ids.add(s.id));
+      continue;
+    }
+    if (/^\d+$/.test(t)) {
+      const idx = Number(t);
+      if (idx < 1 || idx > servers.length) return null;
+      ids.add(servers[idx - 1].id);
+      continue;
+    }
+    const match = servers.find((s) => s.id === t);
+    if (!match) return null;
+    ids.add(match.id);
+  }
+  return [...ids];
+}
+
+async function cmdInit(flags) {
+  const targetPath = path.resolve(flags.config || defaultConfigPath());
+  const skillsTarget = path.resolve(flags.skillsDir || defaultSkillsDir());
+  const existing = loadConfig(targetPath);
+  const existingIds = Object.keys(existing.data.mcpServers).sort();
+
+  console.log(`Nebula init — ${PRODUCT} v${pkg.version}`);
+  console.log(
+    `Target config: ${targetPath} (${existing.exists ? `exists, ${existingIds.length} server(s) installed` : "not created yet"})`
+  );
+  if (existingIds.length > 0) console.log(`Installed servers: ${existingIds.join(", ")}`);
+
+  const yes = flags.yes;
+  const prompter = yes ? null : createPrompter();
+  let selectedIds = [];
+  let installSkills = false;
+
+  try {
+    if (yes) {
+      if (!flags.bundle) {
+        console.error("--yes requires --bundle <name> for non-interactive init.");
+        console.error(`Available bundles: ${Object.keys(bundlesData.bundles).join(", ")}`);
+        process.exit(1);
+      }
+      const bundle = bundlesData.bundles[flags.bundle];
+      if (!bundle) {
+        console.error(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
+        process.exit(1);
+      }
+      selectedIds = [...bundle.servers];
+    } else {
+      const modeAns = await askValid(
+        prompter,
+        "Choose mode — [1] Bundle (default), [2] Pick servers per category, [q] Cancel: ",
+        (a) => a === "" || ["1", "2", "q", "cancel"].includes(a.toLowerCase()),
+        "Enter 1, 2, or q."
+      );
+      const mode = modeAns === "" ? "1" : modeAns.toLowerCase();
+      if (mode === "q" || mode === "cancel") throw new PromptCancelled();
+
+      if (mode === "1") {
+        const bundleNames = Object.keys(bundlesData.bundles);
+        bundleNames.forEach((name, i) => {
+          const info = bundlesData.bundles[name];
+          console.log(`  ${i + 1}. ${name} (${info.servers.length} servers) — ${info.description}`);
+        });
+        const resolveBundle = (a) => {
+          if (/^\d+$/.test(a)) {
+            const idx = Number(a);
+            return idx >= 1 && idx <= bundleNames.length ? bundleNames[idx - 1] : null;
+          }
+          const lowered = a.toLowerCase();
+          return bundleNames.includes(lowered) ? lowered : null;
+        };
+        const bundleAns = await askValid(
+          prompter,
+          "Select bundle (number or name): ",
+          (a) => resolveBundle(a) !== null,
+          "Enter a valid bundle number or name."
+        );
+        const bundleName = resolveBundle(bundleAns);
+        selectedIds = [...bundlesData.bundles[bundleName].servers];
+        console.log(`Selected bundle: ${bundleName} (${selectedIds.join(", ")})`);
+      } else {
+        const chosen = new Set();
+        const catEntries = Object.entries(catalog.categories);
+        while (true) {
+          catEntries.forEach(([id, label], i) => {
+            const count = catalog.servers.filter((s) => s.category === id).length;
+            console.log(`  ${i + 1}. ${id} — ${label} (${count} servers)`);
+          });
+          const resolveCategory = (a) => {
+            if (/^\d+$/.test(a)) {
+              const idx = Number(a);
+              return idx >= 1 && idx <= catEntries.length ? catEntries[idx - 1][0] : null;
+            }
+            const lowered = a.toLowerCase();
+            return catEntries.some(([id]) => id === lowered) ? lowered : null;
+          };
+          const catAns = await askValid(
+            prompter,
+            "Select category (number or id): ",
+            (a) => resolveCategory(a) !== null,
+            "Enter a valid category number or id."
+          );
+          const catId = resolveCategory(catAns);
+          const servers = catalog.servers.filter((s) => s.category === catId);
+          servers.forEach((s, i) => {
+            const keyTag = s.needsKey ? " [API key]" : "";
+            console.log(`  ${i + 1}. ${s.id}${keyTag} — ${s.summary}`);
+          });
+          const selAns = await askValid(
+            prompter,
+            "Select servers (e.g. 1,3,5 or 'all'): ",
+            (a) => parseServerSelection(a, servers) !== null,
+            "Enter valid server numbers/names separated by commas."
+          );
+          const picked = parseServerSelection(selAns, servers);
+          picked.forEach((id) => chosen.add(id));
+          console.log(`Selected so far: ${[...chosen].join(", ")}`);
+
+          const moreAns = await askValid(
+            prompter,
+            "Add servers from another category? [y/N]: ",
+            isYesNo,
+            "Answer y or n."
+          );
+          if (!isYes(moreAns)) break;
+        }
+        selectedIds = [...chosen];
+      }
+
+      const bundledSkills = listBundledSkills();
+      if (bundledSkills.length > 0) {
+        const skillAns = await askValid(
+          prompter,
+          `Install bundled skills (${bundledSkills.map((s) => s.name).join(", ")})? [y/N]: `,
+          isYesNo,
+          "Answer y or n."
+        );
+        installSkills = isYes(skillAns);
+      }
+    }
+
+    const toAdd = selectedIds.filter((id) => !Object.prototype.hasOwnProperty.call(existing.data.mcpServers, id));
+    const skipped = selectedIds.filter((id) => Object.prototype.hasOwnProperty.call(existing.data.mcpServers, id));
+    const placeholders = new Set();
+    for (const id of toAdd) {
+      for (const ph of findPlaceholders(exampleConfig.mcpServers[id])) placeholders.add(ph);
+    }
+    const skillNames = listBundledSkills().map((s) => s.name);
+    const skillsToAdd = installSkills ? skillNames.filter((n) => !fs.existsSync(path.join(skillsTarget, n))) : [];
+    const skillsSkip = installSkills ? skillNames.filter((n) => fs.existsSync(path.join(skillsTarget, n))) : [];
+
+    console.log("\n=== Plan ===");
+    console.log(`Config target: ${targetPath}`);
+    console.log(`Servers to add (${toAdd.length}): ${toAdd.join(", ") || "(none)"}`);
+    if (skipped.length) console.log(`Servers skipped — already installed (${skipped.length}): ${skipped.join(", ")}`);
+    if (placeholders.size > 0) console.log(`Placeholders to fill: ${[...placeholders].join(", ")}`);
+    if (installSkills) {
+      console.log(`Skills target: ${skillsTarget}`);
+      console.log(`Skills to install (${skillsToAdd.length}): ${skillsToAdd.join(", ") || "(none)"}`);
+      if (skillsSkip.length) console.log(`Skills skipped — already exist (${skillsSkip.length}): ${skillsSkip.join(", ")}`);
+    }
+
+    if (flags.dryRun) {
+      console.log("[dry-run] No files were modified.");
+      return;
+    }
+
+    if (!yes) {
+      const confirmAns = await askValid(prompter, "Proceed with this plan? [y/N]: ", isYesNo, "Answer y or n.");
+      if (!isYes(confirmAns)) {
+        console.log("Cancelled. No changes made.");
+        return;
+      }
+    }
+  } catch (err) {
+    if (err instanceof PromptCancelled) {
+      console.log("\nCancelled. No changes made.");
+      return;
+    }
+    throw err;
+  } finally {
+    if (prompter) prompter.close();
+  }
+
+  if (selectedIds.length > 0) {
+    cmdInstall(selectedIds, { force: false, dryRun: false, bundle: null, config: targetPath });
+  }
+  if (installSkills) {
+    const skillNames = listBundledSkills().map((s) => s.name);
+    const skillsToAdd = skillNames.filter((n) => !fs.existsSync(path.join(skillsTarget, n)));
+    const skillsSkip = skillNames.filter((n) => fs.existsSync(path.join(skillsTarget, n)));
+    if (skillsToAdd.length > 0) {
+      cmdInstallSkill(skillsToAdd, { force: false, dryRun: false, skillsDir: skillsTarget });
+    }
+    if (skillsSkip.length > 0) {
+      console.log(`Skipped existing skills (${skillsSkip.length}): ${skillsSkip.join(", ")}`);
+    }
+  }
+}
+
 function cmdDoctor(flags) {
   const targetPath = path.resolve(flags.config || defaultConfigPath());
   console.log(`${PRODUCT} v${pkg.version}`);
@@ -618,6 +901,7 @@ else if (cmd === "list") cmdList(flags);
 else if (cmd === "search") cmdSearch(args);
 else if (cmd === "bundles") cmdBundles();
 else if (cmd === "skills") cmdSkills();
+else if (cmd === "init") await cmdInit(flags);
 else if (cmd === "install") cmdInstall(args, flags);
 else if (cmd === "uninstall" || cmd === "remove" || cmd === "rm") cmdUninstall(args, flags);
 else if (cmd === "install-skill") cmdInstallSkill(args, flags);

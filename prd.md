@@ -42,7 +42,7 @@
 | `mcp_config.example.json` | Template konfigurasi MCP bersih (100% bebas secret/API key/path pribadi; placeholder `<UPPER_SNAKE_CASE>`). |
 | `skills/nebula-motion/SKILL.md` | Skill `/nebula-motion` — workflow video animasi & motion graphics. |
 | `skills/nebula-image-first-ui/SKILL.md` | Skill `/nebula-image-first-ui` — workflow UI 4 langkah (*set direction → lock target image → 1:1 code → render & compare*). |
-| `tests/cli.test.js` | Test suite `node:test` (saat ini **8 test lulus** via `node --test`). |
+| `tests/cli.test.js` | Test suite `node:test` (saat ini **10 test lulus** via `node --test`). |
 | `README.md` / `README.en.md` | Dokumentasi utama (ID & EN). |
 | `CATALOG.md` | Tabel lengkap 39 MCP server. |
 | `SECURITY.md` | Kebijakan keamanan secret/API key & panduan fork aman. |
@@ -54,32 +54,34 @@
 2. `nebula search <query>`
 3. `nebula bundles`
 4. `nebula skills`
-5. `nebula install <server...> | --bundle <name> [--force] [--dry-run] [--config <path>]`
+5. `nebula init [--bundle <name>] [--yes] [--dry-run] [--config <path>] [--skills-dir <path>]`
+   - Wizard interaktif (mode bundle / pilih server per kategori, opsi pasang skill, ringkasan + konfirmasi); `--yes --bundle <name>` untuk non-interaktif; aman untuk EOF/non-TTY dan Ctrl+C.
+6. `nebula install <server...> | --bundle <name> [--force] [--dry-run] [--config <path>]`
    - Safe merge (skip entry yang sudah ada kecuali `--force`), auto-backup `.bak`, deteksi placeholder, guard JSON rusak.
-6. `nebula uninstall <server...> | --bundle <name> [--dry-run] [--config <path>]` (alias `remove`, `rm`)
+7. `nebula uninstall <server...> | --bundle <name> [--dry-run] [--config <path>]` (alias `remove`, `rm`)
    - Hapus entry terpilih, backup `.bak`, laporkan server yang memang belum terpasang.
-7. `nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]`
-8. `nebula status [--config <path>]` (alias `audit`)
+8. `nebula install-skill <name...> [--force] [--dry-run] [--skills-dir <path>]`
+9. `nebula status [--config <path>]` (alias `audit`)
    - Ringkasan server terpasang, status `ready` / `needs values` / `custom`, placeholder tersisa, cakupan bundle.
-9. `nebula validate [--config <path>]`
-   - Cek sinkronisasi versi, metadata katalog, contoh config + deteksi pola secret, integritas bundle, dan validitas JSON config target.
-10. `nebula export --client <claude|cursor|vscode|codex> [--config <path>] [--out <path>]`
+10. `nebula validate [--repo-only] [--config <path>]`
+    - Validasi repo (versi, katalog, contoh config + deteksi pola secret, integritas bundle) dan config target. Ringkasan `pass/fail/skip/warning`; config target eksplisit (`--config`) bersifat strict, sedangkan config default yang rusak hanya `WARN` (exit 0). `--repo-only` melewati pengecekan config target.
+11. `nebula export --client <claude|cursor|vscode|codex> [--config <path>] [--out <path>]`
     - Ekspor ke format Claude/Cursor (`mcpServers`), VS Code (`servers` + `type`), Codex (TOML `[mcp_servers.*]`).
-11. `nebula doctor [--config <path>]`
-12. `nebula version` / `-v, --version`
+12. `nebula doctor [--config <path>]`
+13. `nebula version` / `-v, --version`
 
 ### Resolusi Path Default & Environment Variable
 - **Config MCP default:** `NEBULA_MCP_CONFIG` → fallback `AG_MCP_CONFIG` → `~/.gemini/config/mcp_config.json`
 - **Direktori Skills default:** `NEBULA_SKILLS_DIR` → fallback `AG_SKILLS_DIR` → `~/.gemini/config/skills`
 
 ### Celah & Kendala yang Diketahui
-- **Belum ada wizard interaktif:** pengguna baru harus membaca bantuan/README untuk memilih bundle atau server.
-- **Belum ada output `--json`:** sulit diotomasi/script tanpa parsing teks bebas.
-- **Semantik `validate` terhadap config lokal:** bila config default ada tetapi JSON-nya rusak, `validate` gagal (exit 1) tanpa opsi memisahkan validasi repo saja.
-- **Belum ada pembaruan template:** jika `mcp_config.example.json` berubah di versi baru, belum ada perintah untuk sinkronisasi/diff entry terpasang.
-- **Belum ada CI & validasi dokumentasi:** jumlah server/bundle di README/CATALOG belum dicek otomatis; belum ada GitHub Actions; belum ada `CHANGELOG.md`/`CONTRIBUTING.md`.
-- **Cakupan test masih terbatas:** belum menguji `--json`, wizard, edge case path/flag, dan sinkronisasi dokumen.
+- **Belum ada output `--json`:** sulit diotomasi/script tanpa parsing teks bebas (rencana v1.1.0 — 1.2).
+- **Output terminal belum berwarna/rapi:** belum ada dukungan ANSI/`NO_COLOR` (rencana v1.1.0 — 1.4).
+- **Belum ada pembaruan template:** jika `mcp_config.example.json` berubah di versi baru, belum ada perintah untuk sinkronisasi/diff entry terpasang (rencana v1.2.0).
+- **Belum ada CI & validasi dokumentasi:** jumlah server/bundle di README/CATALOG belum dicek otomatis; belum ada GitHub Actions; belum ada `CHANGELOG.md`/`CONTRIBUTING.md` (rencana v1.3.0).
+- **Cakupan test masih terbatas:** 10 test lulus, belum menguji `--json`, validasi dokumen, dan export semua client sekaligus.
 - **Katalog/skill masih bisa diperluas:** 39 server, 7 bundle, 2 skill; dibutuhkan proses kontribusi yang tervalidasi.
+- *(Selesai di v1.1.0)* Wizard `init` dan pemisahan semantik `validate` (`--repo-only`, warning vs strict) sudah diimplementasikan.
 
 ---
 
@@ -99,10 +101,11 @@
   6. Mendukung `--dry-run` untuk melihat rencana tanpa menulis file.
 - Batasan: gunakan `node:readline/promises` (tanpa dependency); input non-TTY atau `--yes` harus fallback aman (tidak menggantung); Ctrl+C keluar bersih tanpa menulis config.
 - Acceptance criteria:
-  - [ ] Mode interaktif memilih bundle lalu menulis config dengan perilaku safe-merge yang sama seperti `install`.
-  - [ ] `--yes --bundle <name>` berjalan non-interaktif dan dapat dites otomatis.
-  - [ ] `--dry-run` tidak membuat/mengubah file apa pun.
-  - [ ] Ada test otomatis untuk minimal alur `--yes`, pilihan numerik, dan pembatalan.
+  - [x] Mode interaktif memilih bundle/server per kategori lalu menulis config dengan perilaku safe-merge yang sama seperti `install`.
+  - [x] `--yes --bundle <name>` berjalan non-interaktif dan dapat dites otomatis.
+  - [x] `--dry-run` tidak membuat/mengubah file apa pun.
+  - [x] Ada test otomatis untuk minimal alur `--yes`, pilihan numerik, dan pembatalan (termasuk EOF/non-TTY fallback).
+- **Status:** ✅ Selesai (v1.1.0).
 
 #### 1.2 Flag `--json` untuk Perintah Read-Only/Report
 - Cakupan minimal: `list`, `search`, `bundles`, `skills`, `status`, `validate`, `doctor`, `export` (opsional: `install --dry-run --json`).
@@ -120,7 +123,8 @@
   - **Repo validation** (selalu jalan): versi, katalog, example config, bundles, sinkronisasi dokumen (lihat 3.1).
   - **Target config validation** (jalan bila `--config` diberikan atau file default ada).
 - Tambahkan `--repo-only` untuk melewati config target, dan pertahankan exit code non-zero bila ada `FAIL`.
-- Tampilkan ringkasan jelas (`N pass, M fail, K skip`) serta dukung `--json`.
+- Tampilkan ringkasan jelas (`N pass, M fail, K skip, K warning`) serta dukung `--json`.
+- **Status:** ✅ Selesai (v1.1.0) — `--repo-only`, ringkasan `pass/fail/skip/warning`, config default rusak = `WARN` (exit 0), `--config` eksplisit tetap strict. Bagian `--json` dikerjakan di 1.2.
 
 #### 1.4 Output Ramah Terminal
 - Warna ANSI opsional untuk status `PASS/FAIL/SKIP`, status `ready/needs values/custom`, dan pesan error.
