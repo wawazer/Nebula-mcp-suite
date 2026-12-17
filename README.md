@@ -4,15 +4,15 @@
 
 # Nebula MCP Suite
 
-**39 MCP server terkurasi, 7 bundle terarah, dan 2 skill agent untuk Google Antigravity — lengkap dengan CLI installer zero-dependency.**
+**45 MCP server terkurasi, 8 bundle terarah, dan 2 skill agent untuk Google Antigravity — lengkap dengan CLI installer zero-dependency.**
 
 Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supaya RAM dan context window AI tetap ringan.
 
 **Bahasa Indonesia** · [English](README.en.md)
 
-[![Version](https://img.shields.io/badge/version-1.2.0-7C3AED?style=flat-square)](package.json)
-[![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
-[![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
+[![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=flat-square)](package.json)
+[![MCP Servers](https://img.shields.io/badge/MCP%20Servers-45-4285F4?style=flat-square)](CATALOG.md)
+[![Curated Bundles](https://img.shields.io/badge/Bundles-8-34A853?style=flat-square)](#curated-bundles)
 [![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#struktur-repository)
 [![Node.js >= 20](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen?style=flat-square)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)](package.json)
@@ -30,12 +30,12 @@ Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supa
 
 ## Overview
 
-**Nebula MCP Suite** adalah katalog kurasi **39 MCP Server**, **7 Bundles**, **2 Skill bawaan (`/nebula-motion` & `/nebula-image-first-ui`)**, dan **31+ Plugin/Skill** yang dipakai sehari-hari di **Google Antigravity** (kompatibel juga untuk Claude Code, Cursor, Codex, dan MCP client standar lainnya).
+**Nebula MCP Suite** adalah katalog kurasi **45 MCP Server**, **8 Bundles**, **2 Skill bawaan (`/nebula-motion` & `/nebula-image-first-ui`)**, dan **31+ Plugin/Skill** yang dipakai sehari-hari di **Google Antigravity** (kompatibel juga untuk Claude Code, Cursor, Codex, dan MCP client standar lainnya).
 
 Nebula menyediakan:
 
 - **Katalog terstruktur (`CATALOG.md` & `catalog.json`)** — penjelasan fungsi tiap MCP dalam Bahasa Indonesia biar pemula langsung paham kegunaannya.
-- **7 Curated Bundles (`bundles.json`)** — paket siap pakai per kebutuhan (*ngoding, desain UI/Figma, 3D, konten video, motion graphic viral, debugging web, dan database*).
+- **8 Curated Bundles (`bundles.json`)** — paket siap pakai per kebutuhan (*ngoding, desain UI/Figma, 3D, konten video, motion graphic viral, debugging web, database, dan dokumentasi/basis pengetahuan*).
 - **2 Skill bawaan:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
@@ -52,12 +52,12 @@ Contoh alur kerja setelah MCP & Skill terpasang:
 
 ## Kenapa Nebula MCP Suite?
 
-Katalog 39 server & 7 bundle yang sama dengan starter pack referensi, tapi tooling-nya jauh lebih lengkap:
+Katalog 45 server & 8 bundle yang dikembangkan dari fondasi starter pack referensi, dengan tooling yang jauh lebih lengkap:
 
 - **Auto-detect & auto-config** — langsung pasang ke Antigravity, Claude Code, Claude Desktop, atau Cursor; `--client auto` untuk semua sekaligus.
 - **Siklus hidup penuh** — `init` wizard, `update` (preservasi API key), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, 18 test otomatis.
+- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, validasi sinkronisasi dokumentasi & skill, 19 test otomatis.
 
 Lihat perbandingan detail dan copy promosi di **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
 
@@ -143,6 +143,7 @@ Bundle berisi 3–7 server pilihan agar kamu langsung produktif tanpa bikin agen
 | `motion-video` | 7 | Video animasi & motion graphic tanpa After Effects: `ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright` |
 | `web-debug` | 5 | Testing, audit, & riset web: `playwright`, `chrome-devtools`, `browser-mcp`, `fetch`, `duckduckgo` |
 | `data-db` | 5 | Database & spreadsheet: `sqlite`, `dbhub`, `excel`, `filesystem`, `time` |
+| `docs-knowledge` | 5 | Dokumentasi & basis pengetahuan: `notion`, `markitdown`, `fetch`, `memory`, `context7` |
 
 ### Motion Graphics & Video Animasi
 
@@ -171,17 +172,17 @@ npx skills add remotion-dev/skills
 - **Figma ke Kode + Cek Aksesibilitas (`figma` + `21st` + `antislop` + `ui-ux-designer`):**
   > *"Baca frame Figma ini, buat komponen React-nya, pastikan kontras teks lolos WCAG AA, lalu verifikasi tampilannya lewat Playwright."*
 
-### Kategori MCP (`39` Server)
+### Kategori MCP (`45` Server)
 
 | Kategori | Jumlah | Contoh Server |
 | --- | :---: | --- |
 | `design-ui` — Desain, UI/UX & Frontend | 5 | `21st`, `figma`, `cursor-talk-to-figma`, `figcraft`, `antislop` |
 | `3d-game` — 3D, Animasi & Game | 7 | `blender`, `3dsmax`, `threejs`, `manim`, `mcp-motion`, `lottie-creator`, `lottiefiles` |
-| `content-docs` — Konten, Video & Dokumen | 6 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel` |
-| `browser-research` — Browser, Scraping & Riset | 9 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7` |
-| `dev-cloud` — Coding, Database, Cloud & Utilitas | 12 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker` |
+| `content-docs` — Konten, Video & Dokumen | 8 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel`, `markitdown`, `notion` |
+| `browser-research` — Browser, Scraping & Riset | 10 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7`, `tavily` |
+| `dev-cloud` — Coding, Database, Cloud & Utilitas | 15 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker`, `semgrep`, `sentry`, `supabase` |
 
-Lihat tabel lengkap penjelasan & cara install semua 39 server di **[CATALOG.md](./CATALOG.md)**, atau lihat template JSON mentahnya di **[mcp_config.example.json](./mcp_config.example.json)**.
+Lihat tabel lengkap penjelasan & cara install semua 45 server di **[CATALOG.md](./CATALOG.md)**, atau lihat template JSON mentahnya di **[mcp_config.example.json](./mcp_config.example.json)**.
 
 ## CLI Reference
 
@@ -343,7 +344,7 @@ nebula-mcp-suite/
 ├─ skills/nebula-image-first-ui/SKILL.md # Skill workflow image-first UI (gratis lokal)
 ├─ tests/cli.test.js                  # Test otomatis berbasis `node:test`
 ├─ bundles.json                       # 7 paket kurasi MCP per kebutuhan
-├─ catalog.json                       # Indeks metadata 39 MCP server
+├─ catalog.json                       # Indeks metadata 45 MCP server
 ├─ CATALOG.md                         # Dokumentasi lengkap seluruh MCP server
 ├─ mcp_config.example.json            # Single source of truth template config bersih
 ├─ SECURITY.md                        # Panduan keamanan API key & token

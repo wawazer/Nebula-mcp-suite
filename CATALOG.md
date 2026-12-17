@@ -1,6 +1,6 @@
 # Katalog Lengkap MCP Servers — Nebula MCP Suite
 
-Daftar lengkap **39 MCP Server** yang tersedia di [`catalog.json`](./catalog.json) dan [`mcp_config.example.json`](./mcp_config.example.json), dikelompokkan per kategori.
+Daftar lengkap **45 MCP Server** yang tersedia di [`catalog.json`](./catalog.json) dan [`mcp_config.example.json`](./mcp_config.example.json), dikelompokkan per kategori.
 
 Gunakan CLI `nebula` untuk memasang hanya server yang kamu butuhkan:
 
@@ -44,6 +44,8 @@ node bin/cli.js install --bundle core-dev
 | `youtube-transcript` | stdio | Tidak | Ambil transkrip/subtitle video YouTube untuk diringkas atau dianalisis. | `npx -y @kimtaeyoon83/mcp-server-youtube-transcript` |
 | `docx` | stdio | Tidak | Baca, buat, edit paragraf, tabel, komentar, dan format dokumen Word (`.docx`). | `npx -y @knorq/docx-mcp-server` |
 | `excel` | stdio | Tidak | Baca, tulis, format sel, dan buat tabel di spreadsheet Excel (`.xlsx`). | `npx -y @negokaz/excel-mcp-server` |
+| `markitdown` | stdio | Tidak | Konversi PDF, Word, Excel, PowerPoint, gambar, dan HTML menjadi Markdown siap pakai untuk agent. | `uvx markitdown-mcp` (`pip install markitdown-mcp`) |
+| `notion` | HTTP | Tidak | Baca, cari, dan kelola halaman serta database Notion lewat MCP resmi dengan OAuth. | Remote HTTP (`https://mcp.notion.com/mcp`) |
 
 ## 4. Browser, Scraping & Riset (`browser-research`)
 
@@ -58,6 +60,7 @@ node bin/cli.js install --bundle core-dev
 | `duckduckgo` | stdio | Tidak | Pencarian web cepat lewat DuckDuckGo tanpa API key. | `npx -y duckduckgo-mcp-server` |
 | `arxiv` | stdio | Tidak | Cari, baca metadata, dan ekstrak isi paper riset ilmiah dari arXiv. | `npx -y @cyanheads/arxiv-mcp-server` |
 | `context7` | HTTP | Tidak | Ambil dokumentasi library/framework versi terbaru agar AI tidak memakai API usang. | Remote HTTP (`https://mcp.context7.com/mcp`) |
+| `tavily` | stdio | Ya | Pencarian web khusus AI dengan hasil terstruktur, ekstraksi konten, dan riset mendalam. | `npx -y tavily-mcp` (`TAVILY_API_KEY`) |
 
 ## 5. Coding, Database, Cloud & Utilitas (`dev-cloud`)
 
@@ -75,3 +78,6 @@ node bin/cli.js install --bundle core-dev
 | `time` | stdio | Tidak | Cek waktu lokal saat ini dan konversi antar zona waktu secara akurat. | `pip install mcp-server-time` |
 | `omp` | HTTP | Tidak | Validasi konfigurasi dan segmen tema terminal Oh My Posh. | Remote HTTP (`https://ohmyposh.dev/api/mcp`) |
 | `omp-worker` | stdio | Tidak | Delegasi sub-task coding paralel ke worker lokal OMP. | `npx -y omp-worker-mcp` |
+| `semgrep` | stdio | Tidak | Analisis keamanan dan kualitas kode statis (SAST) lintas bahasa dengan aturan Semgrep. | `uvx semgrep-mcp` |
+| `sentry` | HTTP | Tidak | Telusuri issue, error, trace, dan performa aplikasi dari Sentry untuk debugging produksi via OAuth. | Remote HTTP (`https://mcp.sentry.dev/mcp`) |
+| `supabase` | HTTP | Tidak | Kelola proyek Supabase: tabel, SQL, migration, edge function, dan auth lewat MCP resmi via OAuth. | Remote HTTP (`https://mcp.supabase.com/mcp`) |

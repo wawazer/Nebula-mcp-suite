@@ -4,15 +4,15 @@
 
 # Nebula MCP Suite
 
-**39 curated MCP servers, 7 focused bundles, and 2 agent skills for Google Antigravity — with a zero-dependency CLI installer.**
+**45 curated MCP servers, 8 focused bundles, and 2 agent skills for Google Antigravity — with a zero-dependency CLI installer.**
 
 Install only the MCP servers your project actually needs by name or bundle so RAM usage and your AI context window stay lean.
 
 **English** · [Bahasa Indonesia](README.md)
 
-[![Version](https://img.shields.io/badge/version-1.2.0-7C3AED?style=flat-square)](package.json)
-[![MCP Servers](https://img.shields.io/badge/MCP%20Servers-39-4285F4?style=flat-square)](CATALOG.md)
-[![Curated Bundles](https://img.shields.io/badge/Bundles-7-34A853?style=flat-square)](#curated-bundles)
+[![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=flat-square)](package.json)
+[![MCP Servers](https://img.shields.io/badge/MCP%20Servers-45-4285F4?style=flat-square)](CATALOG.md)
+[![Curated Bundles](https://img.shields.io/badge/Bundles-8-34A853?style=flat-square)](#curated-bundles)
 [![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#repository-structure)
 [![Node.js >= 20](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen?style=flat-square)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)](package.json)
@@ -30,12 +30,12 @@ Install only the MCP servers your project actually needs by name or bundle so RA
 
 ## Overview
 
-**Nebula MCP Suite** is a curated collection of **39 MCP servers**, **7 bundles**, **2 built-in skills (`/nebula-motion` & `/nebula-image-first-ui`)**, and **31+ Plugins/Skills** used in day-to-day workflows with **Google Antigravity** (also compatible with Claude Code, Cursor, Codex, and other standard MCP clients).
+**Nebula MCP Suite** is a curated collection of **45 MCP servers**, **8 bundles**, **2 built-in skills (`/nebula-motion` & `/nebula-image-first-ui`)**, and **31+ Plugins/Skills** used in day-to-day workflows with **Google Antigravity** (also compatible with Claude Code, Cursor, Codex, and other standard MCP clients).
 
 What is included:
 
 - **Structured catalog (`CATALOG.md` & `catalog.json`)** — clear descriptions, transport modes, API key requirements, and install commands for every server.
-- **7 Curated Bundles (`bundles.json`)** — ready-to-use packs by workflow (*core coding, UI/Figma design, 3D/WebGL, AI video/documents, motion graphics & Reels/TikTok animation, web debugging, and databases*).
+- **8 Curated Bundles (`bundles.json`)** — ready-to-use packs by workflow (*core coding, UI/Figma design, 3D/WebGL, AI video/documents, motion graphics & Reels/TikTok animation, web debugging, databases, and documentation/knowledge bases*).
 - **2 Bundled Skills:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — ready-to-use motion-craft guidelines for kinetic typography, dynamic word-highlighted captions, bento-grid infographics, and 3D explainer clips without opening After Effects or CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — image-first UI workflow (set direction → generate/lock straight-on target UI image → implement 1:1 with real code → screenshot & fix visual diffs) locally with zero paid MCP dependencies.
@@ -52,12 +52,12 @@ Example workflows once configured:
 
 ## Why Nebula MCP Suite?
 
-Same 39-server catalog & 7 bundles as the reference starter pack, but far more complete tooling:
+A 45-server catalog & 8 bundles built on the reference starter pack foundation, with far more complete tooling:
 
 - **Auto-detect & auto-config** — install straight into Antigravity, Claude Code, Claude Desktop, or Cursor; `--client auto` for all at once.
 - **Full lifecycle** — interactive `init` wizard, `update` (preserves API keys), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, 18 automated tests.
+- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, docs & skill sync validation, 19 automated tests.
 
 See the detailed comparison and ready-to-post copy in **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
 
@@ -143,6 +143,7 @@ Each bundle includes 3–7 focused servers so you can get productive right away 
 | `motion-video` | 7 | Animated videos & motion graphics without After Effects: `ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright` |
 | `web-debug` | 5 | Browser testing, audits & research: `playwright`, `chrome-devtools`, `browser-mcp`, `fetch`, `duckduckgo` |
 | `data-db` | 5 | Databases & spreadsheets: `sqlite`, `dbhub`, `excel`, `filesystem`, `time` |
+| `docs-knowledge` | 5 | Documentation & knowledge bases: `notion`, `markitdown`, `fetch`, `memory`, `context7` |
 
 ### Motion Graphics & Animated Video
 
@@ -172,17 +173,17 @@ npx skills add remotion-dev/skills
 - **Figma to React + Accessibility Audit (`figma` + `21st` + `antislop` + `ui-ux-designer`):**
   > *"Inspect this Figma frame, build matching React components, verify WCAG AA color contrast, and capture a Playwright verification screenshot."*
 
-### MCP Categories (`39` Servers)
+### MCP Categories (`45` Servers)
 
 | Category | Count | Servers |
 | --- | :---: | --- |
 | `design-ui` — Design, UI/UX & Frontend | 5 | `21st`, `figma`, `cursor-talk-to-figma`, `figcraft`, `antislop` |
 | `3d-game` — 3D, Animation & Game Dev | 7 | `blender`, `3dsmax`, `threejs`, `manim`, `mcp-motion`, `lottie-creator`, `lottiefiles` |
-| `content-docs` — Content, Video & Documents | 6 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel` |
-| `browser-research` — Browser, Scraping & Research | 9 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7` |
-| `dev-cloud` — Coding, Database, Cloud & Utilities | 12 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker` |
+| `content-docs` — Content, Video & Documents | 8 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel`, `markitdown`, `notion` |
+| `browser-research` — Browser, Scraping & Research | 10 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7`, `tavily` |
+| `dev-cloud` — Coding, Database, Cloud & Utilities | 15 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker`, `semgrep`, `sentry`, `supabase` |
 
-Browse the full 39-server reference table in **[CATALOG.md](./CATALOG.md)**, or inspect the clean JSON template in **[mcp_config.example.json](./mcp_config.example.json)**.
+Browse the full 45-server reference table in **[CATALOG.md](./CATALOG.md)**, or inspect the clean JSON template in **[mcp_config.example.json](./mcp_config.example.json)**.
 
 ## CLI Reference
 
@@ -344,7 +345,7 @@ nebula-mcp-suite/
 ├─ skills/nebula-image-first-ui/SKILL.md # Image-first UI workflow skill (free local)
 ├─ tests/cli.test.js                  # Automated tests using `node:test`
 ├─ bundles.json                       # 7 curated MCP bundles by workflow
-├─ catalog.json                       # Metadata index for all 39 MCP servers
+├─ catalog.json                       # Metadata index for all 45 MCP servers
 ├─ CATALOG.md                         # Full catalog reference
 ├─ mcp_config.example.json            # Clean single-source-of-truth config template
 ├─ SECURITY.md                        # API key & token safety guide
