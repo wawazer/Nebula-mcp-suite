@@ -17,3 +17,11 @@
 ## Melaporkan Masalah
 
 Jika menemukan tautan paket rusak, kesalahan dokumentasi, atau celah keamanan di skrip CLI Nebula, silakan buka Issue di repository ini.
+
+## Perkembangan Keamanan & Validasi (v1.3.0)
+
+- **Status saat ini:** Nebula MCP Suite **v1.3.0** — 45 MCP server, 8 bundle, 2 skill; 19/19 test lulus dan `npm run validate` lulus.
+- **Validasi otomatis:** `validate` memindai `mcp_config.example.json` terhadap pola secret umum (`ghp_`, `github_pat_`, `sk-`, `AKIA`, JWT), menolak entry yang tidak sinkron dengan katalog, dan memastikan dokumentasi (README/CATALOG) serta frontmatter `SKILL.md` valid.
+- **Entri baru v1.3.0:** `markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase` — semuanya berupa template bersih; hanya `tavily` yang membutuhkan API key dengan placeholder `<YOUR_TAVILY_API_KEY>`. Endpoint remote memakai HTTPS resmi (Notion, Sentry, Supabase).
+- **Rekomendasi tetap:** jangan commit `mcp_config.json` asli; untuk server berbasis `uvx`/`npx` (`markitdown`, `semgrep`, `tavily`), pin/audit versi paket bila dipakai di lingkungan produksi.
+- **Berikutnya:** CI GitHub Actions (Node 20/22/24) untuk menjalankan test & validasi keamanan otomatis di setiap PR (task 3.4).

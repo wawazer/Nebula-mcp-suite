@@ -355,6 +355,17 @@ nebula-mcp-suite/
 └─ README.en.md                       # Panduan utama (English)
 ```
 
+## Perkembangan Proyek
+
+**Versi saat ini: `1.3.0` (17 Desember 2026)**
+
+- **v1.1.0** ✅ — `init` wizard, output `--json` untuk perintah report/export, pemisahan semantik `validate`, dan output terminal ramah `NO_COLOR`/`FORCE_COLOR`.
+- **v1.2.0** ✅ — `update` (preservasi API key/path), `diff`, dan perluasan `export` (`--all`, `--out-dir`, `--inputs` VS Code, Codex TOML).
+- **v1.3.0 — task 3.1** ✅ — `validate` kini mengecek sinkronisasi jumlah server/kategori/bundle di `README.md`, `README.en.md`, `CATALOG.md`, daftar id CATALOG vs `catalog.json`, serta frontmatter & nama folder `SKILL.md`; tersedia `npm run validate`.
+- **v1.3.0 — task 3.2** ✅ — katalog diperluas menjadi **45 MCP server** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) dan **8 bundle** (+`docs-knowledge`); seluruh entri bebas secret dan lolos validasi.
+- **Berikutnya (v1.3.0)** ▶️ — task 3.3 skill berkualitas (opsional) dan 3.4 infrastruktur rilis: GitHub Actions Node 20/22/24, `CHANGELOG.md`, `CONTRIBUTING.md`, template Issue/PR.
+- **Status pengujian:** 19/19 test `node --test` lulus; `npm run validate` lulus (6 pass, 0 fail, 1 skip).
+
 ## Kredit & Lisensi
 
 - **Nebula MCP Suite** adalah rebranding dan pengembangan dari proyek MIT **[AdhaRafi/antigravity-mcp-starter-pack](https://github.com/AdhaRafi/antigravity-mcp-starter-pack)**. Copyright notice asli tetap dipertahankan di [`LICENSE`](./LICENSE).

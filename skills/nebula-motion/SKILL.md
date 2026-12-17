@@ -70,3 +70,10 @@ ffmpeg -y -i raw.mp4 -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -c:a a
 ```
 
 4. **Check final artifact:** Confirm output file exists, non-zero size, exact target resolution, duration, and audio stream via `ffprobe` before handing off to the user.
+
+## 5. Status & Perkembangan Nebula MCP Suite
+
+- **Versi saat ini:** Nebula MCP Suite `v1.3.0` (17 Desember 2026) — 45 MCP server, 8 bundle, 2 skill bawaan.
+- **v1.3.0 (task 3.1):** `validate` / `npm run validate` memeriksa sinkronisasi dokumentasi dan frontmatter skill, termasuk file `SKILL.md` ini.
+- **v1.3.0 (task 3.2):** bundle `motion-video` tetap berisi 7 server (`ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright`); katalog bertambah 6 server baru dan bundle `docs-knowledge`.
+- **Berikutnya:** CI GitHub Actions Node 20/22/24, `CHANGELOG.md`, `CONTRIBUTING.md`, dan (opsional) skill `/nebula-security-audit` atau `/nebula-testing` (task 3.3/3.4).

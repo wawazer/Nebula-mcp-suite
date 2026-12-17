@@ -81,3 +81,15 @@ node bin/cli.js install --bundle core-dev
 | `semgrep` | stdio | Tidak | Analisis keamanan dan kualitas kode statis (SAST) lintas bahasa dengan aturan Semgrep. | `uvx semgrep-mcp` |
 | `sentry` | HTTP | Tidak | Telusuri issue, error, trace, dan performa aplikasi dari Sentry untuk debugging produksi via OAuth. | Remote HTTP (`https://mcp.sentry.dev/mcp`) |
 | `supabase` | HTTP | Tidak | Kelola proyek Supabase: tabel, SQL, migration, edge function, dan auth lewat MCP resmi via OAuth. | Remote HTTP (`https://mcp.supabase.com/mcp`) |
+
+---
+
+## Perkembangan Katalog
+
+**Status: Nebula MCP Suite v1.3.0 (17 Desember 2026)**
+
+- **Total saat ini:** 45 MCP server dalam 5 kategori, 8 bundle, 2 skill bawaan.
+- **v1.2.0:** katalog inti 39 server & 7 bundle dari fondasi starter pack, dengan CLI siklus penuh (`update`, `diff`, `export` multi-client).
+- **v1.3.0 — task 3.2:** penambahan 6 server baru — `markitdown` & `notion` (`content-docs`), `tavily` (`browser-research`), `semgrep`, `sentry`, `supabase` (`dev-cloud`) — serta bundle baru `docs-knowledge` (`notion`, `markitdown`, `fetch`, `memory`, `context7`).
+- **v1.3.0 — task 3.1:** `validate` memastikan hitungan & daftar id di `CATALOG.md` selalu sinkron dengan `catalog.json`, `bundles.json`, dan README.
+- **Berikutnya:** kontribusi katalog baru wajib lolos `npm run validate`, bebas secret, dan terdokumentasi di README (ID/EN) + `CATALOG.md`.

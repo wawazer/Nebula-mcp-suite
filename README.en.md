@@ -356,6 +356,17 @@ nebula-mcp-suite/
 └─ README.en.md                       # Main guide (English)
 ```
 
+## Project Progress
+
+**Current version: `1.3.0` (December 17, 2026)**
+
+- **v1.1.0** ✅ — `init` wizard, `--json` output for report/export commands, separate `validate` semantics, and `NO_COLOR`/`FORCE_COLOR`-friendly terminal output.
+- **v1.2.0** ✅ — `update` (preserves API keys/paths), `diff`, and expanded `export` (`--all`, `--out-dir`, VS Code `--inputs`, Codex TOML).
+- **v1.3.0 — task 3.1** ✅ — `validate` now checks server/category/bundle count sync in `README.md`, `README.en.md`, `CATALOG.md`, CATALOG id parity with `catalog.json`, and `SKILL.md` frontmatter/folder-name validity; `npm run validate` is available.
+- **v1.3.0 — task 3.2** ✅ — catalog expanded to **45 MCP servers** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) and **8 bundles** (+`docs-knowledge`); all entries are secret-free and pass validation.
+- **Next (v1.3.0)** ▶️ — task 3.3 skill quality (optional) and 3.4 release infrastructure: GitHub Actions on Node 20/22/24, `CHANGELOG.md`, `CONTRIBUTING.md`, Issue/PR templates.
+- **Test status:** 19/19 `node --test` tests passing; `npm run validate` passing (6 pass, 0 fail, 1 skip).
+
 ## Credits & License
 
 - **Nebula MCP Suite** is a rebrand and derivative of the MIT-licensed **[AdhaRafi/antigravity-mcp-starter-pack](https://github.com/AdhaRafi/antigravity-mcp-starter-pack)**. The original copyright notice is preserved in [`LICENSE`](./LICENSE).

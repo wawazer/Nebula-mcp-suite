@@ -74,3 +74,10 @@ Bundled with **Nebula MCP Suite**.
    controls — run `antislop` contrast check when available).
 4. Report what was actually rendered and compared, plus any remaining visual
    differences or missing assets.
+
+## 5. Status & Perkembangan Nebula MCP Suite
+
+- **Versi saat ini:** Nebula MCP Suite `v1.3.0` (17 Desember 2026) — 45 MCP server, 8 bundle, 2 skill bawaan.
+- **v1.3.0 (task 3.1):** `validate` / `npm run validate` memeriksa sinkronisasi dokumentasi dan frontmatter skill, termasuk file `SKILL.md` ini.
+- **v1.3.0 (task 3.2):** katalog diperluas menjadi 45 server (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) dan 8 bundle (+`docs-knowledge`); workflow image-first UI tetap berjalan gratis tanpa MCP berbayar.
+- **Berikutnya:** CI GitHub Actions Node 20/22/24, `CHANGELOG.md`, `CONTRIBUTING.md`, dan (opsional) skill `/nebula-security-audit` atau `/nebula-testing` (task 3.3/3.4).
