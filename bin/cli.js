@@ -16,9 +16,9 @@ const PRODUCT = "Nebula MCP Suite";
 
 function colorEnabled() {
   if (process.env.NO_COLOR) return false;
-  if (process.env.TERM === "dumb") return false;
   if (process.env.FORCE_COLOR === "0") return false;
   if (process.env.FORCE_COLOR) return true;
+  if (process.env.TERM === "dumb") return false;
   return Boolean(process.stdout.isTTY);
 }
 
@@ -190,7 +190,7 @@ function resolveConfigPath(flags) {
 }
 
 function parseArgs(argv) {
-  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false };
+  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false, withSkills: false };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -203,6 +203,7 @@ function parseArgs(argv) {
     else if (a === "--all") flags.all = true;
     else if (a === "--inputs") flags.inputs = true;
     else if (a === "--apply") flags.apply = true;
+    else if (a === "--with-skills") flags.withSkills = true;
     else if ((a === "--bundle" || a === "-b") && argv[i + 1]) flags.bundle = argv[++i];
     else if ((a === "--category" || a === "-c") && argv[i + 1]) flags.category = argv[++i];
     else if (a === "--config" && argv[i + 1]) flags.config = argv[++i];
@@ -230,9 +231,9 @@ Usage:
   nebula search <query> [--json]
   nebula bundles [--json]
   nebula skills [--json]
-  nebula init [--bundle <name>] [--yes] [--dry-run] [--client <name|auto>] [--config <path>] [--skills-dir <path>]
-  nebula install <server...> [--force] [--dry-run] [--client <name|auto>] [--config <path>]
-  nebula install --bundle <name> [--force] [--dry-run] [--client <name|auto>] [--config <path>]
+  nebula init [--bundle <name>] [--yes] [--dry-run] [--with-skills] [--client <name|auto>] [--config <path>] [--skills-dir <path>]
+  nebula install <server...> [--force] [--dry-run] [--with-skills] [--client <name|auto>] [--config <path>] [--skills-dir <path>]
+  nebula install --bundle <name> [--force] [--dry-run] [--with-skills] [--client <name|auto>] [--config <path>] [--skills-dir <path>]
   nebula update [server...] [--bundle <name> | --all] [--apply] [--force] [--dry-run] [--json] [--config <path>]
   nebula uninstall <server...> [--dry-run] [--config <path>]
   nebula uninstall --bundle <name> [--dry-run] [--config <path>]
@@ -460,6 +461,14 @@ function cmdInstall(args, flags) {
     if (placeholders.size) {
       console.log(`\nAction needed — replace these placeholders in ${targetPath}:`);
       for (const ph of placeholders) console.log(`  - ${ph}`);
+    }
+  }
+
+  if (flags.withSkills) {
+    const skillNames = listBundledSkills().map((s) => s.name);
+    if (skillNames.length > 0) {
+      if (!flags.dryRun) console.log("");
+      cmdInstallSkill(skillNames, { force: flags.force, dryRun: flags.dryRun, skillsDir: flags.skillsDir });
     }
   }
 
@@ -1377,7 +1386,7 @@ async function cmdInit(flags) {
   const yes = flags.yes;
   const prompter = yes ? null : createPrompter();
   let selectedIds = [];
-  let installSkills = false;
+  let installSkills = Boolean(flags.withSkills);
 
   try {
     if (yes) {
@@ -1475,7 +1484,7 @@ async function cmdInit(flags) {
       }
 
       const bundledSkills = listBundledSkills();
-      if (bundledSkills.length > 0) {
+      if (bundledSkills.length > 0 && !flags.withSkills) {
         const skillAns = await askValid(
           prompter,
           `Install bundled skills (${bundledSkills.map((s) => s.name).join(", ")})? [y/N]: `,
@@ -1598,7 +1607,7 @@ else if (cmd === "search") cmdSearch(args, flags);
 else if (cmd === "bundles") cmdBundles(flags);
 else if (cmd === "detect") cmdDetect(flags);
 else if (cmd === "skills") cmdSkills(flags);
-else if (cmd === "init") await cmdInit(flags);
+else if (cmd === "init" || cmd === "setup") await cmdInit(flags);
 else if (cmd === "install") cmdInstall(args, flags);
 else if (cmd === "update") cmdUpdate(args, flags);
 else if (cmd === "uninstall" || cmd === "remove" || cmd === "rm") cmdUninstall(args, flags);

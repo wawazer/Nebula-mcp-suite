@@ -22,6 +22,8 @@
     "CATALOG.md",
     "DIFFERENTIATION.md",
     "SECURITY.md",
+    "install.sh",
+    "install.ps1",
     "LICENSE"
   ],
   "scripts": {

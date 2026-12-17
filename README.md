@@ -57,7 +57,7 @@ Katalog 39 server & 7 bundle yang sama dengan starter pack referensi, tapi tooli
 - **Auto-detect & auto-config** — langsung pasang ke Antigravity, Claude Code, Claude Desktop, atau Cursor; `--client auto` untuk semua sekaligus.
 - **Siklus hidup penuh** — `init` wizard, `update` (preservasi API key), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, 17 test otomatis.
+- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, 18 test otomatis.
 
 Lihat perbandingan detail dan copy promosi di **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
 
@@ -65,18 +65,57 @@ Lihat perbandingan detail dan copy promosi di **[DIFFERENTIATION.md](./DIFFERENT
 
 Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal). CLI **otomatis mendeteksi** config Antigravity, Claude Code, Claude Desktop, dan Cursor — tidak perlu clone maupun memilih path config.
 
-```bash
-# Cukup satu perintah (langsung pasang ke client yang terdeteksi):
-npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev
+### Opsi tercepat — satu baris
 
-# Wizard interaktif:
+**Linux / macOS / WSL / Git Bash:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash
+```
+
+**Windows PowerShell:**
+
+```powershell
+irm https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.ps1 | iex
+```
+
+Perintah di atas mengecek Node.js 20+, menjalankan wizard `init`, dan langsung memasang ke client yang terdeteksi. Untuk mode non-interaktif (MCP + skill sekaligus):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash -s -- --yes --bundle core-dev --client auto --with-skills
+```
+
+**Khusus pengguna Ubuntu / Debian (fresh install):**
+
+Jika `curl` atau `Node.js 20+` belum terpasang, pasang `curl` terlebih dahulu (atau gunakan `wget`), lalu jalankan installer — `install.sh` otomatis mendeteksi Ubuntu/Debian dan menawarkan instalasi Node.js 20 LTS via `apt` (NodeSource):
+
+```bash
+sudo apt-get update && sudo apt-get install -y curl
+curl -fsSL https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash
+```
+
+Jika belum ada `curl`, bisa juga langsung via `wget`:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash
+```
+
+> Untuk mode non-interaktif penuh di Ubuntu termasuk auto-install Node.js 20+, tambahkan `NEBULA_INSTALL_NODE=1` sebelum `bash`.
+
+### Opsi npx (tanpa clone)
+
+```bash
+# Wizard interaktif (auto-detect client):
 npx -y github:wawazer/Nebula-mcp-suite init
+
+# Langsung pasang bundle (plus skill sekaligus dengan --with-skills):
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --with-skills
 
 # Lihat client & lokasi config yang terdeteksi:
 npx -y github:wawazer/Nebula-mcp-suite detect
 
 # Pasang ke semua client yang terdeteksi sekaligus:
-npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client auto
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client auto --with-skills
 
 # Target client tertentu (tanpa perlu tahu path-nya):
 npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client cursor
@@ -110,10 +149,9 @@ Bundle berisi 3–7 server pilihan agar kamu langsung produktif tanpa bikin agen
 Khusus buat bikin video **kinetic typography, dynamic captions (TikTok/Reels/Shorts), bento-grid infographic, dan explainer 2D/3D** langsung dari Antigravity tanpa After Effects/CapCut:
 
 ```bash
-# 1. Pasang bundle MCP animasi & editing video
-node bin/cli.js install --bundle motion-video
-
-# 2. Pasang skill /nebula-motion ke global skills (~/.gemini/config/skills)
+# 1. Pasang bundle MCP animasi & editing video + skill sekaligus
+node bin/cli.js install --bundle motion-video --with-skills
+# (Atau pasang skill tertentu saja ke global skills ~/.gemini/config/skills)
 node bin/cli.js install-skill nebula-motion
 # (Atau per proyek ke .agents/skills dengan --skills-dir .agents/skills)
 
@@ -156,8 +194,8 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | `--json` |
 | `bundles` | Tampilkan semua paket bundle kurasi | `--json` |
 | `skills` | Tampilkan daftar skill bawaan di repo ini | `--json` |
-| `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
-| `install [server...]` | Gabungkan MCP terpilih ke config client (auto-detect; otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>` |
+| `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
+| `install [server...]` | Gabungkan MCP terpilih ke config client (auto-detect; otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
 | `update [server...]` | Sinkronkan entry terpasang dengan template terbaru (preview default; `--apply` menulis dengan backup `.bak`; nilai placeholder terisi dipertahankan kecuali `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
 | `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
@@ -181,10 +219,11 @@ node bin/cli.js install --bundle design-ui --dry-run
 # Install beberapa server spesifik saja
 node bin/cli.js install context7 playwright sqlite
 
-# Auto-detect tanpa --config, atau target client tertentu semua sekaligus
+# Auto-detect tanpa --config, atau target client tertentu
 node bin/cli.js detect
 node bin/cli.js install --bundle core-dev
-node bin/cli.js install --bundle core-dev --client auto
+node bin/cli.js install --bundle core-dev --with-skills
+node bin/cli.js install --bundle core-dev --client auto --with-skills
 node bin/cli.js install --bundle core-dev --client cursor
 
 # Targetkan file config kustom (misalnya Claude Desktop / Cursor)
@@ -297,6 +336,8 @@ nebula-mcp-suite/
 ├─ assets/
 │  ├─ banner.svg                      # Hero banner README
 │  └─ nebula-mark.svg                 # Logo / mark Nebula
+├─ install.sh                         # Installer satu baris Linux/macOS/WSL/Git Bash
+├─ install.ps1                        # Installer satu baris Windows PowerShell
 ├─ bin/cli.js                         # CLI installer zero-dependency (`nebula`)
 ├─ skills/nebula-motion/SKILL.md      # Skill workflow video animasi & motion graphics
 ├─ skills/nebula-image-first-ui/SKILL.md # Skill workflow image-first UI (gratis lokal)

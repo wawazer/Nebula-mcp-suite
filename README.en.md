@@ -57,7 +57,7 @@ Same 39-server catalog & 7 bundles as the reference starter pack, but far more c
 - **Auto-detect & auto-config** — install straight into Antigravity, Claude Code, Claude Desktop, or Cursor; `--client auto` for all at once.
 - **Full lifecycle** — interactive `init` wizard, `update` (preserves API keys), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, 17 automated tests.
+- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, 18 automated tests.
 
 See the detailed comparison and ready-to-post copy in **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
 
@@ -65,18 +65,57 @@ See the detailed comparison and ready-to-post copy in **[DIFFERENTIATION.md](./D
 
 Requires **Node.js 20+** (no `npm install`, zero external dependencies). The CLI **auto-detects** Antigravity, Claude Code, Claude Desktop, and Cursor config files — no clone or manual config path needed.
 
-```bash
-# One command (installs directly into the detected client):
-npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev
+### Fastest option — one line
 
-# Interactive wizard:
+**Linux / macOS / WSL / Git Bash:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash
+```
+
+**Windows PowerShell:**
+
+```powershell
+irm https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.ps1 | iex
+```
+
+These check Node.js 20+, launch the `init` wizard, and install into the detected client. Non-interactive (MCP + skills at once):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash -s -- --yes --bundle core-dev --client auto --with-skills
+```
+
+**For Ubuntu / Debian users (fresh install):**
+
+If `curl` or `Node.js 20+` is not installed yet, install `curl` first (or use `wget`) and run the installer — `install.sh` automatically detects Ubuntu/Debian and offers to install Node.js 20 LTS via `apt` (NodeSource):
+
+```bash
+sudo apt-get update && sudo apt-get install -y curl
+curl -fsSL https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash
+```
+
+Without `curl`, you can also use `wget`:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/wawazer/Nebula-mcp-suite/main/install.sh | bash
+```
+
+> For fully non-interactive Ubuntu setup including auto-installing Node.js 20+, set `NEBULA_INSTALL_NODE=1` before `bash`.
+
+### npx option (no clone)
+
+```bash
+# Interactive wizard (auto-detect client):
 npx -y github:wawazer/Nebula-mcp-suite init
+
+# Install a bundle directly (add --with-skills to include bundled skills):
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --with-skills
 
 # See detected clients and their config paths:
 npx -y github:wawazer/Nebula-mcp-suite detect
 
 # Install into every detected client at once:
-npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client auto
+npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client auto --with-skills
 
 # Target a specific client without knowing its path:
 npx -y github:wawazer/Nebula-mcp-suite install --bundle core-dev --client cursor
@@ -156,8 +195,8 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `search <query>` | Search servers by name, summary, or tag | `--json` |
 | `bundles` | Show all curated starter bundles | `--json` |
 | `skills` | List built-in agent skills in this repository | `--json` |
-| `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
-| `install [server...]` | Merge selected servers into the client config (auto-detected; auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>` |
+| `init` | Interactive wizard: pick a bundle or servers per category, optionally install skills, preview & confirm | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
+| `install [server...]` | Merge selected servers into the client config (auto-detected; auto `.bak` backup) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
 | `update [server...]` | Sync installed entries with the latest template (preview by default; `--apply` writes with `.bak` backup; filled placeholders are preserved unless `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
 | `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
@@ -184,7 +223,8 @@ node bin/cli.js install context7 playwright sqlite
 # Auto-detect without --config, or target specific/all clients
 node bin/cli.js detect
 node bin/cli.js install --bundle core-dev
-node bin/cli.js install --bundle core-dev --client auto
+node bin/cli.js install --bundle core-dev --with-skills
+node bin/cli.js install --bundle core-dev --client auto --with-skills
 node bin/cli.js install --bundle core-dev --client cursor
 
 # Target a custom config file (e.g. Claude Desktop or Cursor)
@@ -297,6 +337,8 @@ nebula-mcp-suite/
 ├─ assets/
 │  ├─ banner.svg                      # README hero banner
 │  └─ nebula-mark.svg                 # Nebula logo / mark
+├─ install.sh                         # One-line installer for Linux/macOS/WSL/Git Bash
+├─ install.ps1                        # One-line installer for Windows PowerShell
 ├─ bin/cli.js                         # Zero-dependency CLI installer (`nebula`)
 ├─ skills/nebula-motion/SKILL.md      # Animated video & motion graphics agent skill
 ├─ skills/nebula-image-first-ui/SKILL.md # Image-first UI workflow skill (free local)

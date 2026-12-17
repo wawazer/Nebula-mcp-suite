@@ -935,6 +935,16 @@ test("terminal colors respect TTY, FORCE_COLOR, and NO_COLOR", () => {
       env: { ...process.env, FORCE_COLOR: "1", NO_COLOR: "1" },
     });
     assert.equal(noColorStatus.stdout.includes("\x1b["), false);
+
+    // TERM=dumb disables colors by default, but FORCE_COLOR=1 still overrides it
+    const dumbPlain = runCli("validate", "--repo-only", {
+      env: { ...process.env, TERM: "dumb" },
+    });
+    assert.equal(dumbPlain.stdout.includes("\x1b["), false);
+    const dumbForced = runCli("validate", "--repo-only", {
+      env: { ...process.env, TERM: "dumb", FORCE_COLOR: "1" },
+    });
+    assert.match(dumbForced.stdout, /\x1b\[32mPASS\x1b\[0m/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -1033,6 +1043,57 @@ test("detect and auto-config resolve Antigravity, Claude Code, and Cursor withou
     const conflict = runCli("install", "time", "--config", overridePath, "--client", "cursor", { env: isolatedEnv(home) });
     assert.notEqual(conflict.status, 0);
     assert.match(conflict.stderr, /not both/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("--with-skills installs bundled skills alongside servers and installer script works", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-skills-install-test-"));
+  try {
+    const cfgPath = path.join(tmp, "mcp_config.json");
+    const skillsDir = path.join(tmp, "skills");
+
+    const dry = runCli("install", "--bundle", "3d-creative", "--with-skills", "--dry-run", "--config", cfgPath, "--skills-dir", skillsDir);
+    assert.equal(dry.status, 0);
+    assert.match(dry.stdout, /Would install: nebula-image-first-ui, nebula-motion/);
+    assert.equal(fs.existsSync(cfgPath), false);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-motion")), false);
+
+    const res = runCli("install", "--bundle", "3d-creative", "--with-skills", "--config", cfgPath, "--skills-dir", skillsDir);
+    assert.equal(res.status, 0);
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cfgPath, "utf8")).mcpServers).sort(), ["3dsmax", "blender", "threejs"]);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-motion", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-image-first-ui", "SKILL.md")), true);
+
+    const cfg2 = path.join(tmp, "init.json");
+    const skillsDir2 = path.join(tmp, "skills2");
+    const initRes = runCli("init", "--yes", "--bundle", "3d-creative", "--with-skills", "--config", cfg2, "--skills-dir", skillsDir2);
+    assert.equal(initRes.status, 0);
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cfg2, "utf8")).mcpServers).sort(), ["3dsmax", "blender", "threejs"]);
+    assert.equal(fs.existsSync(path.join(skillsDir2, "nebula-motion", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(skillsDir2, "nebula-image-first-ui", "SKILL.md")), true);
+
+    if (process.platform !== "win32") {
+      const script = path.join(ROOT, "install.sh");
+      const versionRes = spawnSync("bash", [script, "version"], { encoding: "utf8" });
+      assert.equal(versionRes.status, 0);
+      assert.match(versionRes.stdout, /Nebula MCP Suite v1\.2\.0/);
+
+      const home = path.join(tmp, "home");
+      fs.mkdirSync(home, { recursive: true });
+      const env = { ...process.env, HOME: home, USERPROFILE: home };
+      for (const key of ["NEBULA_MCP_CONFIG", "AG_MCP_CONFIG", "NEBULA_SKILLS_DIR", "AG_SKILLS_DIR"]) delete env[key];
+      const planRes = spawnSync(
+        "bash",
+        [script, "--yes", "--bundle", "3d-creative", "--dry-run", "--with-skills"],
+        { encoding: "utf8", env }
+      );
+      assert.equal(planRes.status, 0, planRes.stderr);
+      assert.match(planRes.stdout, /Nebula init/);
+      assert.match(planRes.stdout, /Servers to add \(3\): blender, 3dsmax, threejs/);
+      assert.match(planRes.stdout, /Skills to install \(2\): nebula-image-first-ui, nebula-motion/);
+    }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
