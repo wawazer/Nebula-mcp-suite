@@ -202,7 +202,7 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `uninstall [server...]` | Remove selected servers from `mcp_config.json` (auto `.bak` backup) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Copy bundled skills to your Antigravity skills folder | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Summarize installed servers, remaining placeholders, custom entries, and bundle coverage | `--json`, `--config <path>` |
-| `validate` | Validate catalog/bundle/example sync plus the target config file | `--json`, `--repo-only`, `--config <path>` |
+| `validate` | Validate catalog/bundle/example sync, docs (README/CATALOG), skill frontmatter, plus the target config file | `--json`, `--repo-only`, `--config <path>` |
 | `diff` | Compare target config entries against the template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, unfilled placeholders) | `--json`, `--config <path>` |
 | `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--json`, `--config <path>` |

@@ -38,7 +38,7 @@ test("catalog, bundles, and mcp_config.example.json stay in sync", () => {
 test("list, search, bundles, skills, version, and doctor succeed", () => {
   const listRes = runCli("list");
   assert.equal(listRes.status, 0);
-  assert.match(listRes.stdout, /Total: 39 servers/);
+  assert.match(listRes.stdout, /Total: 45 servers/);
 
   const searchRes = runCli("search", "figma");
   assert.equal(searchRes.status, 0);
@@ -61,17 +61,17 @@ test("list, search, bundles, skills, version, and doctor succeed", () => {
 
   const versionRes = runCli("version");
   assert.equal(versionRes.status, 0);
-  assert.match(versionRes.stdout, /Nebula MCP Suite v1\.2\.0/);
+  assert.match(versionRes.stdout, /Nebula MCP Suite v1\.3\.0/);
 
   const versionFlag = runCli("--version");
   assert.equal(versionFlag.status, 0);
-  assert.match(versionFlag.stdout, /Nebula MCP Suite v1\.2\.0/);
+  assert.match(versionFlag.stdout, /Nebula MCP Suite v1\.3\.0/);
 
   const docRes = runCli("doctor");
   assert.equal(docRes.status, 0);
-  assert.match(docRes.stdout, /Nebula MCP Suite v1\.2\.0/);
-  assert.match(docRes.stdout, /Catalog servers: 39/);
-  assert.match(docRes.stdout, /Curated bundles: 7/);
+  assert.match(docRes.stdout, /Nebula MCP Suite v1\.3\.0/);
+  assert.match(docRes.stdout, /Catalog servers: 45/);
+  assert.match(docRes.stdout, /Curated bundles: 8/);
   assert.match(docRes.stdout, /Bundled skills:\s+2/);
 });
 
@@ -157,11 +157,13 @@ test("validate checks repo data and target config status", () => {
     const okRes = runCli("validate", "--config", missingCfg);
     assert.equal(okRes.status, 0);
     assert.match(okRes.stdout, /PASS  Version sync/);
-    assert.match(okRes.stdout, /PASS  Catalog: 39 servers/);
-    assert.match(okRes.stdout, /PASS  Example config: 39 entries/);
-    assert.match(okRes.stdout, /PASS  Bundles: 7 bundles/);
+    assert.match(okRes.stdout, /PASS  Catalog: 45 servers/);
+    assert.match(okRes.stdout, /PASS  Example config: 45 entries/);
+    assert.match(okRes.stdout, /PASS  Bundles: 8 bundles/);
+    assert.match(okRes.stdout, /PASS  Documentation: README\/CATALOG sync/);
+    assert.match(okRes.stdout, /PASS  Skills: 2 skills/);
     assert.match(okRes.stdout, /SKIP  Target config: not found/);
-    assert.match(okRes.stdout, /Summary: 4 pass, 0 fail, 1 skip, 0 warning/);
+    assert.match(okRes.stdout, /Summary: 6 pass, 0 fail, 1 skip, 0 warning/);
     assert.match(okRes.stdout, /Validation passed/);
 
     const brokenCfg = path.join(tmp, "broken.json");
@@ -169,7 +171,7 @@ test("validate checks repo data and target config status", () => {
     const badRes = runCli("validate", "--config", brokenCfg);
     assert.notEqual(badRes.status, 0);
     assert.match(badRes.stdout, /FAIL  Target config/);
-    assert.match(badRes.stdout, /Summary: 4 pass, 1 fail, 0 skip, 0 warning/);
+    assert.match(badRes.stdout, /Summary: 6 pass, 1 fail, 0 skip, 0 warning/);
     assert.match(badRes.stdout, /Validation failed/);
 
     const validCfg = path.join(tmp, "valid.json");
@@ -178,13 +180,13 @@ test("validate checks repo data and target config status", () => {
     const goodRes = runCli("validate", "--config", validCfg);
     assert.equal(goodRes.status, 0);
     assert.match(goodRes.stdout, /PASS  Target config:/);
-    assert.match(goodRes.stdout, /Summary: 5 pass, 0 fail, 0 skip, 0 warning/);
+    assert.match(goodRes.stdout, /Summary: 7 pass, 0 fail, 0 skip, 0 warning/);
 
     // --repo-only skips the target config even when it is broken or explicitly passed
     const repoOnly = runCli("validate", "--repo-only", "--config", brokenCfg);
     assert.equal(repoOnly.status, 0);
     assert.match(repoOnly.stdout, /SKIP  Target config: skipped \(--repo-only\)/);
-    assert.match(repoOnly.stdout, /Summary: 4 pass, 0 fail, 1 skip, 0 warning/);
+    assert.match(repoOnly.stdout, /Summary: 6 pass, 0 fail, 1 skip, 0 warning/);
     assert.match(repoOnly.stdout, /Validation passed/);
 
     // Without --config, a broken default/local config is only a warning (exit 0)
@@ -192,7 +194,7 @@ test("validate checks repo data and target config status", () => {
     assert.equal(defaultBroken.status, 0);
     assert.match(defaultBroken.stdout, /WARN  Target config: invalid JSON/);
     assert.match(defaultBroken.stdout, /use --config <path> to validate strictly/);
-    assert.match(defaultBroken.stdout, /Summary: 4 pass, 0 fail, 0 skip, 1 warning/);
+    assert.match(defaultBroken.stdout, /Summary: 6 pass, 0 fail, 0 skip, 1 warning/);
     assert.match(defaultBroken.stdout, /Validation passed/);
 
     // Explicit --config still wins over env and is strict
@@ -206,7 +208,111 @@ test("validate checks repo data and target config status", () => {
     const defaultValid = runCli("validate", { env: { ...process.env, NEBULA_MCP_CONFIG: validCfg } });
     assert.equal(defaultValid.status, 0);
     assert.match(defaultValid.stdout, /PASS  Target config:/);
-    assert.match(defaultValid.stdout, /Summary: 5 pass, 0 fail, 0 skip, 0 warning/);
+    assert.match(defaultValid.stdout, /Summary: 7 pass, 0 fail, 0 skip, 0 warning/);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("validate fails when documentation or skills drift out of sync and npm validate script exists", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.equal(pkg.scripts.validate, "node bin/cli.js validate --repo-only");
+  assert.equal(pkg.scripts.test, "node --test");
+
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "nebula-docs-test-"));
+  try {
+    const copyRepo = () => {
+      const dest = fs.mkdtempSync(path.join(tmp, "repo-"));
+      fs.mkdirSync(path.join(dest, "bin"), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, "bin", "cli.js"), path.join(dest, "bin", "cli.js"));
+      for (const file of [
+        "package.json",
+        "catalog.json",
+        "bundles.json",
+        "mcp_config.example.json",
+        "README.md",
+        "README.en.md",
+        "CATALOG.md",
+      ]) {
+        fs.copyFileSync(path.join(ROOT, file), path.join(dest, file));
+      }
+      fs.cpSync(path.join(ROOT, "skills"), path.join(dest, "skills"), { recursive: true });
+      return dest;
+    };
+    const runCopied = (repo, ...args) =>
+      spawnSync(process.execPath, [path.join(repo, "bin", "cli.js"), ...args], { encoding: "utf8" });
+
+    const clean = copyRepo();
+    const cleanRes = runCopied(clean, "validate", "--repo-only");
+    assert.equal(cleanRes.status, 0, cleanRes.stdout + cleanRes.stderr);
+    assert.match(cleanRes.stdout, /PASS  Documentation:/);
+    assert.match(cleanRes.stdout, /PASS  Skills:/);
+
+    // README headline count drift
+    const readmeRepo = copyRepo();
+    const readmePath = path.join(readmeRepo, "README.md");
+    fs.writeFileSync(
+      readmePath,
+      fs.readFileSync(readmePath, "utf8").replace(
+        "**45 MCP server terkurasi, 8 bundle terarah",
+        "**44 MCP server terkurasi, 8 bundle terarah"
+      )
+    );
+    const readmeRes = runCopied(readmeRepo, "validate", "--repo-only");
+    assert.notEqual(readmeRes.status, 0);
+    assert.match(readmeRes.stdout, /FAIL  Documentation: README\.md: headline says 44 servers, catalog has 45/);
+
+    // CATALOG missing server id
+    const catRepo = copyRepo();
+    const catPath = path.join(catRepo, "CATALOG.md");
+    const catText = fs.readFileSync(catPath, "utf8");
+    const filteredCat = catText
+      .split("\n")
+      .filter((line) => !line.startsWith("| `tavily` |"))
+      .join("\n");
+    fs.writeFileSync(catPath, filteredCat);
+    const catRes = runCopied(catRepo, "validate", "--repo-only");
+    assert.notEqual(catRes.status, 0);
+    assert.match(catRes.stdout, /FAIL  Documentation: CATALOG\.md: missing server "tavily"/);
+
+    // Bundle row server count drift in README.en.md
+    const bundleRepo = copyRepo();
+    const enPath = path.join(bundleRepo, "README.en.md");
+    fs.writeFileSync(
+      enPath,
+      fs.readFileSync(enPath, "utf8").replace("| `docs-knowledge` | 5 |", "| `docs-knowledge` | 4 |")
+    );
+    const bundleRes = runCopied(bundleRepo, "validate", "--repo-only");
+    assert.notEqual(bundleRes.status, 0);
+    assert.match(
+      bundleRes.stdout,
+      /FAIL  Documentation: README\.en\.md: bundle docs-knowledge says 4 servers, bundles\.json has 5/
+    );
+
+    // Skill frontmatter name must match folder name
+    const skillRepo = copyRepo();
+    const skillPath = path.join(skillRepo, "skills", "nebula-motion", "SKILL.md");
+    fs.writeFileSync(
+      skillPath,
+      fs.readFileSync(skillPath, "utf8").replace("name: nebula-motion", "name: wrong-name")
+    );
+    const skillRes = runCopied(skillRepo, "validate", "--repo-only");
+    assert.notEqual(skillRes.status, 0);
+    assert.match(
+      skillRes.stdout,
+      /FAIL  Skills: nebula-motion: frontmatter name "wrong-name" != folder name "nebula-motion"/
+    );
+
+    // Skill frontmatter must include a description
+    const descRepo = copyRepo();
+    const descPath = path.join(descRepo, "skills", "nebula-image-first-ui", "SKILL.md");
+    const descText = fs
+      .readFileSync(descPath, "utf8")
+      .replace(/description: >-[\s\S]*?\n---/, "---");
+    fs.writeFileSync(descPath, descText);
+    const descRes = runCopied(descRepo, "validate", "--repo-only");
+    assert.notEqual(descRes.status, 0);
+    assert.match(descRes.stdout, /FAIL  Skills: nebula-image-first-ui: frontmatter "description" is missing/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -228,7 +334,7 @@ test("status reports missing config, placeholders, readiness, custom entries, an
 
     const res = runCli("status", "--config", cfgPath);
     assert.equal(res.status, 0);
-    assert.match(res.stdout, /Installed servers: 3 \/ 39 catalog servers/);
+    assert.match(res.stdout, /Installed servers: 3 \/ 45 catalog servers/);
     assert.match(res.stdout, /playwright\s+ready/);
     assert.match(res.stdout, /figma\s+needs values: .*<YOUR_FIGMA_API_KEY>/);
     assert.match(res.stdout, /my-custom\s+custom \(not in catalog\)/);
@@ -550,7 +656,7 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   const listRes = runCli("list", "--json");
   assert.equal(listRes.status, 0);
   const all = JSON.parse(listRes.stdout);
-  assert.equal(all.length, 39);
+  assert.equal(all.length, 45);
   assert.ok(all.every((s) => s.id && s.category && Array.isArray(s.tags)));
 
   const filtered = JSON.parse(runCli("list", "--category", "design-ui", "--json").stdout);
@@ -570,8 +676,9 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   const bundlesRes = runCli("bundles", "--json");
   assert.equal(bundlesRes.status, 0);
   const bundles = JSON.parse(bundlesRes.stdout);
-  assert.equal(Object.keys(bundles).length, 7);
+  assert.equal(Object.keys(bundles).length, 8);
   assert.deepEqual(bundles["3d-creative"].servers, ["blender", "3dsmax", "threejs"]);
+  assert.deepEqual(bundles["docs-knowledge"].servers, ["notion", "markitdown", "fetch", "memory", "context7"]);
 
   const skillsRes = runCli("skills", "--json");
   assert.equal(skillsRes.status, 0);
@@ -583,9 +690,9 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   assert.equal(docRes.status, 0);
   const doc = JSON.parse(docRes.stdout);
   assert.equal(doc.product, "Nebula MCP Suite");
-  assert.equal(doc.version, "1.2.0");
-  assert.equal(doc.catalogServers, 39);
-  assert.equal(doc.curatedBundles, 7);
+  assert.equal(doc.version, "1.3.0");
+  assert.equal(doc.catalogServers, 45);
+  assert.equal(doc.curatedBundles, 8);
   assert.equal(doc.bundledSkills, 2);
   assert.equal(typeof doc.configPath, "string");
   assert.equal(typeof doc.configExists, "boolean");
@@ -603,7 +710,7 @@ test("--json works for status, validate, and export with clean stdout", () => {
     assert.equal(missing.exists, false);
     assert.equal(missing.configPath, cfgPath);
     assert.deepEqual(missing.installed, []);
-    assert.equal(missing.summary.catalog, 39);
+    assert.equal(missing.summary.catalog, 45);
     assert.equal(missing.bundles["core-dev"].total, 7);
 
     const installed = runCli("install", "figma", "playwright", "--config", cfgPath);
@@ -616,7 +723,7 @@ test("--json works for status, validate, and export with clean stdout", () => {
     assert.equal(statusRes.status, 0);
     const status = JSON.parse(statusRes.stdout);
     assert.equal(status.exists, true);
-    assert.deepEqual(status.summary, { ready: 1, needsValues: 1, custom: 1, installed: 3, catalog: 39 });
+    assert.deepEqual(status.summary, { ready: 1, needsValues: 1, custom: 1, installed: 3, catalog: 45 });
     assert.deepEqual(status.installed.map((i) => [i.id, i.status]), [
       ["figma", "needs-values"],
       ["my-custom", "custom"],
@@ -637,8 +744,10 @@ test("--json works for status, validate, and export with clean stdout", () => {
     assert.equal(validateOk.status, 0);
     const vOk = JSON.parse(validateOk.stdout);
     assert.equal(vOk.ok, true);
-    assert.equal(vOk.summary.pass, 5);
+    assert.equal(vOk.summary.pass, 7);
     assert.equal(vOk.summary.fail, 0);
+    assert.ok(vOk.checks.some((c) => c.name === "Documentation" && c.status === "pass"));
+    assert.ok(vOk.checks.some((c) => c.name === "Skills" && c.status === "pass"));
     assert.ok(vOk.checks.some((c) => c.name === "Target config" && c.status === "pass"));
     assert.ok(vOk.checks.every((c) => ["pass", "fail", "skip", "warn"].includes(c.status)));
 
@@ -687,7 +796,7 @@ test("--json works for status, validate, and export with clean stdout", () => {
     });
     assert.equal(coloredJson.status, 0);
     assert.equal(coloredJson.stdout.includes("\x1b["), false);
-    assert.equal(JSON.parse(coloredJson.stdout).length, 39);
+    assert.equal(JSON.parse(coloredJson.stdout).length, 45);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -714,7 +823,7 @@ test("diff reports unchanged, modified, missing entries, placeholders, and --jso
     assert.equal(jsonRes.status, 0);
     const items = JSON.parse(jsonRes.stdout);
     assert.ok(Array.isArray(items));
-    assert.equal(items.length, 40); // 39 template servers + 1 custom entry
+    assert.equal(items.length, 46); // 45 template servers + 1 custom entry
     const byId = Object.fromEntries(items.map((i) => [i.id, i]));
 
     assert.equal(byId.figma.status, "unchanged");
@@ -726,7 +835,7 @@ test("diff reports unchanged, modified, missing entries, placeholders, and --jso
     assert.equal(byId["my-custom"].status, "missing-in-template");
     assert.equal(items.filter((i) => i.status === "unchanged").length, 1);
     assert.equal(items.filter((i) => i.status === "modified").length, 1);
-    assert.equal(items.filter((i) => i.status === "missing-in-config").length, 37);
+    assert.equal(items.filter((i) => i.status === "missing-in-config").length, 43);
     assert.equal(items.filter((i) => i.status === "missing-in-template").length, 1);
 
     const textRes = runCli("diff", "--config", cfgPath);
@@ -736,7 +845,7 @@ test("diff reports unchanged, modified, missing entries, placeholders, and --jso
     assert.match(textRes.stdout, /context7\s+modified \(changed: url\)/);
     assert.match(textRes.stdout, /blender\s+missing-in-config/);
     assert.match(textRes.stdout, /my-custom\s+missing-in-template/);
-    assert.match(textRes.stdout, /Summary: 1 unchanged, 1 modified, 1 missing-in-template, 37 missing-in-config/);
+    assert.match(textRes.stdout, /Summary: 1 unchanged, 1 modified, 1 missing-in-template, 43 missing-in-config/);
     assert.match(textRes.stdout, /Unfilled placeholders \(1\): <YOUR_FIGMA_API_KEY>/);
     assert.equal(textRes.stdout.includes("\x1b["), false);
 
@@ -857,7 +966,7 @@ test("update previews outdated entries, applies with backup while preserving fil
     const allRes = JSON.parse(runCli("update", "--all", "--json", "--config", cfgPath).stdout);
     assert.equal(allRes.changes.length, 0);
     assert.equal(allRes.unchanged.length, 4);
-    assert.equal(allRes.notInstalled.length, 35);
+    assert.equal(allRes.notInstalled.length, 41);
     const bundleRes = JSON.parse(runCli("update", "--bundle", "3d-creative", "--json", "--config", cfgPath).stdout);
     assert.deepEqual(bundleRes.notInstalled, ["3dsmax", "blender", "threejs"]);
 
@@ -1078,7 +1187,7 @@ test("--with-skills installs bundled skills alongside servers and installer scri
       const script = path.join(ROOT, "install.sh");
       const versionRes = spawnSync("bash", [script, "version"], { encoding: "utf8" });
       assert.equal(versionRes.status, 0);
-      assert.match(versionRes.stdout, /Nebula MCP Suite v1\.2\.0/);
+      assert.match(versionRes.stdout, /Nebula MCP Suite v1\.3\.0/);
 
       const home = path.join(tmp, "home");
       fs.mkdirSync(home, { recursive: true });

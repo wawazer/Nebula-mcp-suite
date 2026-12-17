@@ -1,6 +1,6 @@
 {
   "name": "Nebula MCP Suite",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "categories": {
     "design-ui": "Desain, UI/UX & Frontend",
     "3d-game": "3D, Animasi & Game",
@@ -172,6 +172,24 @@
       "tags": ["excel", "xlsx", "spreadsheet", "office", "data"]
     },
     {
+      "id": "markitdown",
+      "category": "content-docs",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Konversi PDF, Word, Excel, PowerPoint, gambar, dan HTML menjadi Markdown siap pakai untuk agent.",
+      "install": "uvx markitdown-mcp (atau pip install markitdown-mcp)",
+      "tags": ["markdown", "pdf", "documents", "conversion", "knowledge"]
+    },
+    {
+      "id": "notion",
+      "category": "content-docs",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Baca, cari, dan kelola halaman serta database Notion lewat MCP resmi dengan OAuth.",
+      "install": "Remote HTTP — https://mcp.notion.com/mcp (hubungkan via OAuth)",
+      "tags": ["notion", "docs", "notes", "knowledge-base", "content"]
+    },
+    {
       "id": "playwright",
       "category": "browser-research",
       "transport": "stdio",
@@ -251,6 +269,15 @@
       "summary": "Ambil dokumentasi library/framework versi terbaru agar AI tidak memakai API usang.",
       "install": "Remote HTTP — https://mcp.context7.com/mcp",
       "tags": ["docs", "libraries", "coding", "reference"]
+    },
+    {
+      "id": "tavily",
+      "category": "browser-research",
+      "transport": "stdio",
+      "needsKey": true,
+      "summary": "Pencarian web khusus AI dengan hasil terstruktur, ekstraksi konten, dan riset mendalam.",
+      "install": "npx -y tavily-mcp (butuh TAVILY_API_KEY)",
+      "tags": ["search", "web", "research", "ai-search", "tavily"]
     },
     {
       "id": "git",
@@ -359,6 +386,33 @@
       "summary": "Delegasi sub-task coding paralel ke worker lokal OMP.",
       "install": "npx -y omp-worker-mcp",
       "tags": ["worker", "coding", "delegation"]
+    },
+    {
+      "id": "semgrep",
+      "category": "dev-cloud",
+      "transport": "stdio",
+      "needsKey": false,
+      "summary": "Analisis keamanan dan kualitas kode statis (SAST) lintas bahasa dengan aturan Semgrep.",
+      "install": "uvx semgrep-mcp",
+      "tags": ["security", "sast", "audit", "code-quality", "testing"]
+    },
+    {
+      "id": "sentry",
+      "category": "dev-cloud",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Telusuri issue, error, trace, dan performa aplikasi dari Sentry untuk debugging produksi via OAuth.",
+      "install": "Remote HTTP — https://mcp.sentry.dev/mcp (hubungkan via OAuth)",
+      "tags": ["sentry", "monitoring", "errors", "debugging", "observability"]
+    },
+    {
+      "id": "supabase",
+      "category": "dev-cloud",
+      "transport": "http",
+      "needsKey": false,
+      "summary": "Kelola proyek Supabase: tabel, SQL, migration, edge function, dan auth lewat MCP resmi via OAuth.",
+      "install": "Remote HTTP — https://mcp.supabase.com/mcp (hubungkan via OAuth)",
+      "tags": ["supabase", "database", "backend", "postgres", "cloud"]
     }
   ]
 }

@@ -147,6 +147,10 @@
         "MANIM_EXECUTABLE": "<PATH_TO_MANIM_EXECUTABLE>"
       }
     },
+    "markitdown": {
+      "command": "uvx",
+      "args": ["markitdown-mcp"]
+    },
     "mcp-motion": {
       "command": "npx",
       "args": ["-y", "@ahmeterdempmk/mcp-motion"]
@@ -154,6 +158,10 @@
     "memory": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-memory"]
+    },
+    "notion": {
+      "type": "http",
+      "url": "https://mcp.notion.com/mcp"
     },
     "omp": {
       "type": "http",
@@ -180,12 +188,31 @@
         "REPLIT_TOKEN": "<YOUR_REPLIT_TOKEN>"
       }
     },
+    "semgrep": {
+      "command": "uvx",
+      "args": ["semgrep-mcp"]
+    },
+    "sentry": {
+      "type": "http",
+      "url": "https://mcp.sentry.dev/mcp"
+    },
     "sequential-thinking": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
     },
     "sqlite": {
       "command": "mcp-server-sqlite"
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp"
+    },
+    "tavily": {
+      "command": "npx",
+      "args": ["-y", "tavily-mcp"],
+      "env": {
+        "TAVILY_API_KEY": "<YOUR_TAVILY_API_KEY>"
+      }
     },
     "threejs": {
       "command": "npx",

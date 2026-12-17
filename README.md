@@ -201,7 +201,7 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
 | `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
 | `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--json`, `--config <path>` |
-| `validate` | Validasi sinkronisasi katalog/bundle/example + file config target | `--json`, `--repo-only`, `--config <path>` |
+| `validate` | Validasi sinkronisasi katalog/bundle/example, dokumentasi (README/CATALOG), frontmatter skill, + file config target | `--json`, `--repo-only`, `--config <path>` |
 | `diff` | Bandingkan entry config target vs template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, placeholder kosong) | `--json`, `--config <path>` |
 | `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
 | `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--json`, `--config <path>` |
