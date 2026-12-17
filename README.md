@@ -50,6 +50,17 @@ Contoh alur kerja setelah MCP & Skill terpasang:
 - *"Cek memory leak dan Lighthouse score halaman lokal ini"* → memakai `chrome-devtools` dan `playwright`
 - *"Eksplorasi skema SQLite lokal lalu commit perubahan ke GitHub"* → memakai `sqlite`, `git`, dan `github`
 
+## Kenapa Nebula MCP Suite?
+
+Katalog 39 server & 7 bundle yang sama dengan starter pack referensi, tapi tooling-nya jauh lebih lengkap:
+
+- **Auto-detect & auto-config** — langsung pasang ke Antigravity, Claude Code, Claude Desktop, atau Cursor; `--client auto` untuk semua sekaligus.
+- **Siklus hidup penuh** — `init` wizard, `update` (preservasi API key), `uninstall`, `status`, `diff`, `validate`.
+- **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
+- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, 17 test otomatis.
+
+Lihat perbandingan detail dan copy promosi di **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
+
 ## Quick Start
 
 Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal). CLI **otomatis mendeteksi** config Antigravity, Claude Code, Claude Desktop, dan Cursor — tidak perlu clone maupun memilih path config.

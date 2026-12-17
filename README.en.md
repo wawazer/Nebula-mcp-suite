@@ -50,6 +50,17 @@ Example workflows once configured:
 - *"Check for memory leaks and run a Lighthouse audit on this local page"* → uses `chrome-devtools` and `playwright`
 - *"Explore a local SQLite schema and push changes to GitHub"* → uses `sqlite`, `git`, and `github`
 
+## Why Nebula MCP Suite?
+
+Same 39-server catalog & 7 bundles as the reference starter pack, but far more complete tooling:
+
+- **Auto-detect & auto-config** — install straight into Antigravity, Claude Code, Claude Desktop, or Cursor; `--client auto` for all at once.
+- **Full lifecycle** — interactive `init` wizard, `update` (preserves API keys), `uninstall`, `status`, `diff`, `validate`.
+- **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
+- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, 17 automated tests.
+
+See the detailed comparison and ready-to-post copy in **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
+
 ## Quick Start
 
 Requires **Node.js 20+** (no `npm install`, zero external dependencies). The CLI **auto-detects** Antigravity, Claude Code, Claude Desktop, and Cursor config files — no clone or manual config path needed.
