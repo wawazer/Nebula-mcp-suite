@@ -1,6 +1,6 @@
 {
   "name": "nebula-mcp-suite",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Nebula MCP Suite — curated MCP servers, workflow bundles & agent skills for Google Antigravity with a zero-dependency CLI installer.",
   "type": "module",
   "license": "MIT",
@@ -27,7 +27,8 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "validate": "node bin/cli.js validate --repo-only"
   },
   "repository": {
     "type": "git",

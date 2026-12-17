@@ -951,6 +951,34 @@ function cmdDiff(flags) {
   }
 }
 
+function readSkillMeta(skillDir) {
+  const skillPath = path.join(skillDir, "SKILL.md");
+  if (!fs.existsSync(skillPath)) return { error: "missing SKILL.md" };
+  const text = fs.readFileSync(skillPath, "utf8").replace(/\r\n/g, "\n");
+  const fm = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
+  if (!fm) return { error: "missing YAML frontmatter" };
+  const body = fm[1];
+  const nameMatch = body.match(/^name:[ \t]*(.+)$/m);
+  const name = nameMatch ? nameMatch[1].trim().replace(/^["']|["']$/g, "") : "";
+  const descLine = body.match(/^description:[ \t]*(.*)$/m);
+  let description = "";
+  if (descLine) {
+    const first = descLine[1].trim();
+    if (["", ">", ">-", ">+", "|", "|-", "|+"].includes(first)) {
+      const parts = [];
+      for (const line of body.slice(descLine.index + descLine[0].length).split("\n")) {
+        if (!line.trim()) continue;
+        if (/^[ \t]+\S/.test(line)) parts.push(line.trim());
+        else break;
+      }
+      description = parts.join(" ").trim();
+    } else {
+      description = first;
+    }
+  }
+  return { name, description };
+}
+
 function cmdValidate(flags) {
   const checks = [];
   const add = (status, name, message) => checks.push({ name, status, message });
@@ -1022,6 +1050,148 @@ function cmdValidate(flags) {
     }
   }
   section("Bundles", bundleIssues, `${bundleNames.length} bundles reference valid servers`);
+
+  // Documentation sync (README.md, README.en.md, CATALOG.md) and bundled skills
+  const docIssues = [];
+  const serverCount = (catalog.servers || []).length;
+  const categoryCounts = {};
+  for (const s of catalog.servers || []) {
+    categoryCounts[s.category] = (categoryCounts[s.category] || 0) + 1;
+  }
+  const bundledSkills = listBundledSkills();
+  const skillCount = bundledSkills.length;
+
+  const readmeSpecs = [
+    {
+      file: "README.md",
+      headline: /\*\*(\d+)\s+MCP server terkurasi,\s*(\d+)\s+bundle terarah,\s*dan\s+(\d+)\s+skill agent/,
+    },
+    {
+      file: "README.en.md",
+      headline: /\*\*(\d+)\s+curated MCP servers,\s*(\d+)\s+focused bundles,\s*and\s+(\d+)\s+agent skills/,
+    },
+  ];
+  for (const spec of readmeSpecs) {
+    const readmePath = path.join(ROOT, spec.file);
+    if (!fs.existsSync(readmePath)) {
+      docIssues.push(`${spec.file}: file not found`);
+      continue;
+    }
+    const text = fs.readFileSync(readmePath, "utf8");
+    const headline = text.match(spec.headline);
+    if (!headline) {
+      docIssues.push(`${spec.file}: headline counts not found`);
+    } else {
+      const counts = [Number(headline[1]), Number(headline[2]), Number(headline[3])];
+      if (counts[0] !== serverCount) docIssues.push(`${spec.file}: headline says ${counts[0]} servers, catalog has ${serverCount}`);
+      if (counts[1] !== bundleNames.length) docIssues.push(`${spec.file}: headline says ${counts[1]} bundles, bundles.json has ${bundleNames.length}`);
+      if (counts[2] !== skillCount) docIssues.push(`${spec.file}: headline says ${counts[2]} skills, repo has ${skillCount}`);
+    }
+    const badgeChecks = [
+      ["MCP%20Servers", serverCount, "servers"],
+      ["Bundles", bundleNames.length, "bundles"],
+      ["Bundled%20Skills", skillCount, "skills"],
+    ];
+    for (const [label, expected, kind] of badgeChecks) {
+      const badge = text.match(new RegExp(`${label}-(\\d+)-`));
+      if (!badge) docIssues.push(`${spec.file}: badge for ${kind} not found`);
+      else if (Number(badge[1]) !== expected) docIssues.push(`${spec.file}: badge says ${badge[1]} ${kind}, expected ${expected}`);
+    }
+    const readmeCats = {};
+    const readmeBundles = {};
+    for (const line of text.split(/\r?\n/)) {
+      const cm = line.match(/^\|\s*`([a-z0-9-]+)`\s*—[^|]*\|\s*(\d+)\s*\|/);
+      if (cm) readmeCats[cm[1]] = Number(cm[2]);
+      const bm = line.match(/^\|\s*`([a-z0-9-]+)`\s*\|\s*(\d+)\s*\|/);
+      if (bm) readmeBundles[bm[1]] = Number(bm[2]);
+    }
+    for (const [catId, expected] of Object.entries(categoryCounts)) {
+      if (!(catId in readmeCats)) docIssues.push(`${spec.file}: missing category row "${catId}"`);
+      else if (readmeCats[catId] !== expected) docIssues.push(`${spec.file}: category ${catId} says ${readmeCats[catId]} servers, catalog has ${expected}`);
+    }
+    for (const catId of Object.keys(readmeCats)) {
+      if (!(catId in categoryCounts)) docIssues.push(`${spec.file}: unknown category row "${catId}"`);
+    }
+    for (const name of bundleNames) {
+      const expected = bundlesData.bundles[name].servers.length;
+      if (!(name in readmeBundles)) docIssues.push(`${spec.file}: missing bundle row "${name}"`);
+      else if (readmeBundles[name] !== expected) docIssues.push(`${spec.file}: bundle ${name} says ${readmeBundles[name]} servers, bundles.json has ${expected}`);
+    }
+    for (const name of Object.keys(readmeBundles)) {
+      if (!bundleNames.includes(name)) docIssues.push(`${spec.file}: unknown bundle row "${name}"`);
+    }
+  }
+
+  const catalogDocPath = path.join(ROOT, "CATALOG.md");
+  if (!fs.existsSync(catalogDocPath)) {
+    docIssues.push("CATALOG.md: file not found");
+  } else {
+    const catalogText = fs.readFileSync(catalogDocPath, "utf8");
+    const declared = catalogText.match(/\*\*(\d+)\s+MCP Server\*\*/i);
+    if (!declared) docIssues.push("CATALOG.md: total server count declaration not found");
+    else if (Number(declared[1]) !== serverCount) docIssues.push(`CATALOG.md: says ${declared[1]} servers, catalog has ${serverCount}`);
+    const expectedByCategory = {};
+    for (const s of catalog.servers || []) {
+      if (!expectedByCategory[s.category]) expectedByCategory[s.category] = new Set();
+      expectedByCategory[s.category].add(s.id);
+    }
+    const seenIds = new Set();
+    const seenCategories = new Set();
+    for (const sectionText of catalogText.split(/^##\s+/m).slice(1)) {
+      const firstLine = sectionText.split(/\r?\n/)[0] || "";
+      const cm = firstLine.match(/\(`([a-z0-9-]+)`\)/);
+      if (!cm) continue;
+      const catId = cm[1];
+      seenCategories.add(catId);
+      if (!catalog.categories || !catalog.categories[catId]) docIssues.push(`CATALOG.md: unknown category section "${catId}"`);
+      const sectionIds = new Set();
+      for (const line of sectionText.split(/\r?\n/)) {
+        const rm = line.match(/^\|\s*`([^`]+)`\s*\|/);
+        if (!rm) continue;
+        const id = rm[1];
+        if (sectionIds.has(id) || seenIds.has(id)) docIssues.push(`CATALOG.md: duplicate server id "${id}"`);
+        seenIds.add(id);
+        sectionIds.add(id);
+        if (!catIds.has(id)) docIssues.push(`CATALOG.md: unknown server id "${id}"`);
+        const entry = (catalog.servers || []).find((s) => s.id === id);
+        if (entry && entry.category !== catId) docIssues.push(`CATALOG.md: "${id}" listed under ${catId}, catalog says ${entry.category}`);
+      }
+      const expected = expectedByCategory[catId] || new Set();
+      for (const id of expected) {
+        if (!sectionIds.has(id)) docIssues.push(`CATALOG.md: missing server "${id}" in category ${catId}`);
+      }
+      for (const id of sectionIds) {
+        if (!expected.has(id)) docIssues.push(`CATALOG.md: unexpected server "${id}" in category ${catId}`);
+      }
+    }
+    for (const catId of Object.keys(catalog.categories || {})) {
+      if (!seenCategories.has(catId)) docIssues.push(`CATALOG.md: missing category section "${catId}"`);
+    }
+    for (const id of catIds) {
+      if (!seenIds.has(id)) docIssues.push(`CATALOG.md: missing server id "${id}"`);
+    }
+  }
+  section("Documentation", docIssues, `README/CATALOG sync with ${serverCount} servers, ${bundleNames.length} bundles, ${skillCount} skills`);
+
+  const skillIssues = [];
+  if (!fs.existsSync(SKILLS_SRC)) {
+    skillIssues.push("skills directory not found");
+  } else {
+    const skillDirs = fs.readdirSync(SKILLS_SRC, { withFileTypes: true }).filter((d) => d.isDirectory());
+    if (skillDirs.length === 0) skillIssues.push("no bundled skills found");
+    for (const dir of skillDirs) {
+      const meta = readSkillMeta(path.join(SKILLS_SRC, dir.name));
+      if (meta.error) {
+        skillIssues.push(`${dir.name}: ${meta.error}`);
+        continue;
+      }
+      if (!meta.name) skillIssues.push(`${dir.name}: frontmatter "name" is missing`);
+      else if (meta.name !== dir.name) skillIssues.push(`${dir.name}: frontmatter name "${meta.name}" != folder name "${dir.name}"`);
+      else if (!/^[a-z0-9-]+$/.test(meta.name)) skillIssues.push(`${dir.name}: name must use lowercase letters, digits, and hyphens`);
+      if (!meta.description) skillIssues.push(`${dir.name}: frontmatter "description" is missing`);
+    }
+  }
+  section("Skills", skillIssues, `${skillCount} skills have valid frontmatter and folder names`);
 
   // Target config (optional). Explicit --config failures are strict;
   // an invalid/default local config is only a warning so repo validation stays usable.
