@@ -367,7 +367,7 @@ nebula-mcp-suite/
 - **v1.3.0 — task 3.2** ✅ — katalog diperluas menjadi **45 MCP server** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) dan **8 bundle** (+`docs-knowledge`); seluruh entri bebas secret dan lolos validasi.
 - **v1.3.0 — task 3.3** ✅ — skill `/nebula-security-audit` ditambahkan (total **3 skill bawaan**) dengan frontmatter pemicu otomatis, langkah actionable, dan batasan jelas; seluruh `SKILL.md` tervalidasi.
 - **v1.3.0 — task 3.4** ✅ — GitHub Actions (Node 20/22/24 + cek `npm pack --dry-run`), `CHANGELOG.md`, `CONTRIBUTING.md`, template Issue/PR, guard argumen CLI tanpa nilai (`--config` tanpa nilai, dll), dan test infrastruktur.
-- **Status pengujian:** 21/21 test `node --test` lulus; `npm run validate` lulus (7 pass, 0 fail, 0 warning).
+- **Status pengujian:** 21/21 test `node --test` lulus; `npm run validate` lulus (6 pass, 0 fail, 1 skip).
 
 ## Kredit & Lisensi
 

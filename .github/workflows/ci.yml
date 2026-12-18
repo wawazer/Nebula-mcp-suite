@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & validate (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run test suite
+        run: node --test
+
+      - name: Validate repo data, docs, and skills
+        run: node bin/cli.js validate --repo-only
+
+  pack:
+    name: Check npm pack contents
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify package tarball contents
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/nebula-pack.json"
+          node - "$RUNNER_TEMP/nebula-pack.json" <<'NODE'
+          const fs = require("node:fs");
+          const [, , packFile] = process.argv;
+          const data = JSON.parse(fs.readFileSync(packFile, "utf8"));
+          const files = data[0].files.map((entry) => entry.path);
+
+          const required = [
+            "bin/cli.js",
+            "package.json",
+            "catalog.json",
+            "bundles.json",
+            "mcp_config.example.json",
+            "install.sh",
+            "install.ps1",
+            "README.md",
+            "README.en.md",
+            "CATALOG.md",
+            "SECURITY.md",
+            "skills/nebula-motion/SKILL.md",
+            "skills/nebula-image-first-ui/SKILL.md",
+            "skills/nebula-security-audit/SKILL.md",
+          ];
+          const missing = required.filter((file) => !files.includes(file));
+          if (missing.length > 0) {
+            console.error("Missing required files in npm pack:", missing);
+            process.exit(1);
+          }
+
+          const forbidden = files.filter(
+            (file) =>
+              file.startsWith("tests/") ||
+              file.startsWith(".github/") ||
+              file === "prd.md" ||
+              /(^|\/)(\.env(\..+)?|.+\.bak|.+\.key|.+\.pem|dbhub\.toml)$/.test(file) ||
+              /secret|token/i.test(file)
+          );
+          if (forbidden.length > 0) {
+            console.error("Forbidden files in npm pack:", forbidden);
+            process.exit(1);
+          }
+
+          console.log(`npm pack contents OK (${files.length} files)`);
+          NODE

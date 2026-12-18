@@ -1250,7 +1250,7 @@ test("release infrastructure: CI workflow, changelog, contributing, templates, a
   const contributing = fs.readFileSync(path.join(ROOT, "CONTRIBUTING.md"), "utf8");
   assert.match(contributing, /Menambah MCP Server/);
   assert.match(contributing, /npm run validate/);
-  assert.match(contributing, /src\/|SECURITY/, "contributing references security policy");
+  assert.match(contributing, /SECURITY\.md/);
 
   for (const rel of [
     ".github/ISSUE_TEMPLATE/bug_report.md",

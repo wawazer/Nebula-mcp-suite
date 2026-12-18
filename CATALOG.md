@@ -88,8 +88,9 @@ node bin/cli.js install --bundle core-dev
 
 **Status: Nebula MCP Suite v1.3.0 (17 Desember 2026)**
 
-- **Total saat ini:** 45 MCP server dalam 5 kategori, 8 bundle, 2 skill bawaan.
+- **Total saat ini:** 45 MCP server dalam 5 kategori, 8 bundle, 3 skill bawaan.
 - **v1.2.0:** katalog inti 39 server & 7 bundle dari fondasi starter pack, dengan CLI siklus penuh (`update`, `diff`, `export` multi-client).
 - **v1.3.0 — task 3.2:** penambahan 6 server baru — `markitdown` & `notion` (`content-docs`), `tavily` (`browser-research`), `semgrep`, `sentry`, `supabase` (`dev-cloud`) — serta bundle baru `docs-knowledge` (`notion`, `markitdown`, `fetch`, `memory`, `context7`).
 - **v1.3.0 — task 3.1:** `validate` memastikan hitungan & daftar id di `CATALOG.md` selalu sinkron dengan `catalog.json`, `bundles.json`, dan README.
-- **Berikutnya:** kontribusi katalog baru wajib lolos `npm run validate`, bebas secret, dan terdokumentasi di README (ID/EN) + `CATALOG.md`.
+- **v1.3.0 — task 3.3:** ditambah skill `/nebula-security-audit` (secret scan, supply-chain review, SAST `semgrep`, triage `sentry`, audit config MCP) — total 3 skill bawaan.
+- **Berikutnya:** kontribusi katalog baru wajib lolos `npm run validate`, bebas secret, dan terdokumentasi di README (ID/EN) + `CATALOG.md`; CI GitHub Actions (Node 20/22/24) menjaga test & validasi tetap hijau.
