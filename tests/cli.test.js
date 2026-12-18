@@ -57,7 +57,9 @@ test("list, search, bundles, skills, version, and doctor succeed", () => {
   assert.equal(skillsRes.status, 0);
   assert.match(skillsRes.stdout, /nebula-motion/);
   assert.match(skillsRes.stdout, /nebula-image-first-ui/);
+  assert.match(skillsRes.stdout, /nebula-security-audit/);
   assert.match(skillsRes.stdout, /without opening After Effects or CapCut/);
+  assert.match(skillsRes.stdout, /secret scan/);
 
   const versionRes = runCli("version");
   assert.equal(versionRes.status, 0);
@@ -72,7 +74,7 @@ test("list, search, bundles, skills, version, and doctor succeed", () => {
   assert.match(docRes.stdout, /Nebula MCP Suite v1\.3\.0/);
   assert.match(docRes.stdout, /Catalog servers: 45/);
   assert.match(docRes.stdout, /Curated bundles: 8/);
-  assert.match(docRes.stdout, /Bundled skills:\s+2/);
+  assert.match(docRes.stdout, /Bundled skills:\s+3/);
 });
 
 test("install supports dry-run, merge without clobbering existing secrets, backup, and corrupt JSON guard", () => {
@@ -161,7 +163,7 @@ test("validate checks repo data and target config status", () => {
     assert.match(okRes.stdout, /PASS  Example config: 45 entries/);
     assert.match(okRes.stdout, /PASS  Bundles: 8 bundles/);
     assert.match(okRes.stdout, /PASS  Documentation: README\/CATALOG sync/);
-    assert.match(okRes.stdout, /PASS  Skills: 2 skills/);
+    assert.match(okRes.stdout, /PASS  Skills: 3 skills/);
     assert.match(okRes.stdout, /SKIP  Target config: not found/);
     assert.match(okRes.stdout, /Summary: 6 pass, 0 fail, 1 skip, 0 warning/);
     assert.match(okRes.stdout, /Validation passed/);
@@ -605,12 +607,13 @@ test("init interactive supports bundle/skills, category picker, cancel, invalid 
     assert.equal(res1.status, 0);
     assert.match(res1.stdout, /Selected bundle: core-dev/);
     assert.match(res1.stdout, /Servers to add \(7\): git, github, filesystem, context7, fetch, memory, sequential-thinking/);
-    assert.match(res1.stdout, /Skills to install \(2\): nebula-image-first-ui, nebula-motion/);
-    assert.match(res1.stdout, /Installed \(2\): nebula-image-first-ui, nebula-motion/);
+    assert.match(res1.stdout, /Skills to install \(3\): nebula-image-first-ui, nebula-motion, nebula-security-audit/);
+    assert.match(res1.stdout, /Installed \(3\): nebula-image-first-ui, nebula-motion, nebula-security-audit/);
     const cfg1Data = JSON.parse(fs.readFileSync(cfg1, "utf8"));
     assert.equal(Object.keys(cfg1Data.mcpServers).length, 7);
     assert.equal(fs.existsSync(path.join(skillsDir, "nebula-motion", "SKILL.md")), true);
     assert.equal(fs.existsSync(path.join(skillsDir, "nebula-image-first-ui", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-security-audit", "SKILL.md")), true);
 
     // Category picker by number, multi-select numbers, confirm
     const cfg2 = path.join(tmp, "category.json");
@@ -683,7 +686,7 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   const skillsRes = runCli("skills", "--json");
   assert.equal(skillsRes.status, 0);
   const skills = JSON.parse(skillsRes.stdout);
-  assert.deepEqual(skills.map((s) => s.name).sort(), ["nebula-image-first-ui", "nebula-motion"]);
+  assert.deepEqual(skills.map((s) => s.name).sort(), ["nebula-image-first-ui", "nebula-motion", "nebula-security-audit"]);
   assert.ok(skills.every((s) => typeof s.description === "string" && s.description.length > 0));
 
   const docRes = runCli("doctor", "--json");
@@ -693,7 +696,7 @@ test("--json emits machine-readable JSON for list, search, bundles, skills, and 
   assert.equal(doc.version, "1.3.0");
   assert.equal(doc.catalogServers, 45);
   assert.equal(doc.curatedBundles, 8);
-  assert.equal(doc.bundledSkills, 2);
+  assert.equal(doc.bundledSkills, 3);
   assert.equal(typeof doc.configPath, "string");
   assert.equal(typeof doc.configExists, "boolean");
   assert.ok("node" in doc.tools && typeof doc.tools.node === "string");
@@ -1174,6 +1177,7 @@ test("--with-skills installs bundled skills alongside servers and installer scri
     assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cfgPath, "utf8")).mcpServers).sort(), ["3dsmax", "blender", "threejs"]);
     assert.equal(fs.existsSync(path.join(skillsDir, "nebula-motion", "SKILL.md")), true);
     assert.equal(fs.existsSync(path.join(skillsDir, "nebula-image-first-ui", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(skillsDir, "nebula-security-audit", "SKILL.md")), true);
 
     const cfg2 = path.join(tmp, "init.json");
     const skillsDir2 = path.join(tmp, "skills2");
@@ -1182,6 +1186,7 @@ test("--with-skills installs bundled skills alongside servers and installer scri
     assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cfg2, "utf8")).mcpServers).sort(), ["3dsmax", "blender", "threejs"]);
     assert.equal(fs.existsSync(path.join(skillsDir2, "nebula-motion", "SKILL.md")), true);
     assert.equal(fs.existsSync(path.join(skillsDir2, "nebula-image-first-ui", "SKILL.md")), true);
+    assert.equal(fs.existsSync(path.join(skillsDir2, "nebula-security-audit", "SKILL.md")), true);
 
     if (process.platform !== "win32") {
       const script = path.join(ROOT, "install.sh");
@@ -1201,9 +1206,83 @@ test("--with-skills installs bundled skills alongside servers and installer scri
       assert.equal(planRes.status, 0, planRes.stderr);
       assert.match(planRes.stdout, /Nebula init/);
       assert.match(planRes.stdout, /Servers to add \(3\): blender, 3dsmax, threejs/);
-      assert.match(planRes.stdout, /Skills to install \(2\): nebula-image-first-ui, nebula-motion/);
+      assert.match(planRes.stdout, /Skills to install \(3\): nebula-image-first-ui, nebula-motion, nebula-security-audit/);
     }
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("missing value for value-taking flags fails fast with clean stdout", () => {
+  for (const args of [
+    ["install", "git", "--config"],
+    ["list", "--category"],
+    ["install", "--bundle"],
+    ["init", "--skills-dir", "--dry-run"],
+    ["export", "--client"],
+    ["export", "--out-dir"],
+  ]) {
+    const res = runCli(...args);
+    assert.notEqual(res.status, 0, `expected failure for: nebula ${args.join(" ")}`);
+    assert.equal(res.stdout, "", `stdout must stay clean for: nebula ${args.join(" ")}`);
+    assert.match(res.stderr, /Missing value for --/);
+  }
+
+  const ok = runCli("list", "--category", "design-ui");
+  assert.equal(ok.status, 0);
+  assert.match(ok.stdout, /Total: 5 servers/);
+});
+
+test("release infrastructure: CI workflow, changelog, contributing, templates, and package contents", () => {
+  const workflow = fs.readFileSync(path.join(ROOT, ".github", "workflows", "ci.yml"), "utf8");
+  assert.match(workflow, /node-version:\s*\[20,\s*22,\s*24\]/);
+  assert.match(workflow, /node --test/);
+  assert.match(workflow, /node bin\/cli\.js validate --repo-only/);
+  assert.match(workflow, /npm pack --dry-run/);
+  assert.match(workflow, /skills\/nebula-security-audit\/SKILL\.md/);
+  assert.match(workflow, /Forbidden files/);
+
+  const changelog = fs.readFileSync(path.join(ROOT, "CHANGELOG.md"), "utf8");
+  assert.match(changelog, /Keep a Changelog/);
+  assert.match(changelog, /## \[1\.3\.0\]/);
+  assert.match(changelog, /nebula-security-audit/);
+
+  const contributing = fs.readFileSync(path.join(ROOT, "CONTRIBUTING.md"), "utf8");
+  assert.match(contributing, /Menambah MCP Server/);
+  assert.match(contributing, /npm run validate/);
+  assert.match(contributing, /src\/|SECURITY/, "contributing references security policy");
+
+  for (const rel of [
+    ".github/ISSUE_TEMPLATE/bug_report.md",
+    ".github/ISSUE_TEMPLATE/feature_request.md",
+    ".github/pull_request_template.md",
+  ]) {
+    const filePath = path.join(ROOT, rel);
+    assert.equal(fs.existsSync(filePath), true, `${rel} should exist`);
+    assert.ok(fs.readFileSync(filePath, "utf8").trim().length > 20, `${rel} should not be empty`);
+  }
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  for (const entry of pkg.files) {
+    if (entry.endsWith("/")) {
+      assert.equal(fs.existsSync(path.join(ROOT, entry.slice(0, -1))), true, `${entry} should exist`);
+    } else {
+      assert.equal(fs.existsSync(path.join(ROOT, entry)), true, `${entry} should exist`);
+    }
+  }
+  assert.ok(pkg.files.includes("CHANGELOG.md"));
+  assert.ok(pkg.files.includes("CONTRIBUTING.md"));
+  assert.ok(!pkg.files.includes("tests/"));
+  assert.ok(!pkg.files.includes("prd.md"));
+
+  const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
+  const pack = spawnSync(npmCmd, ["pack", "--dry-run", "--json"], { cwd: ROOT, encoding: "utf8" });
+  if (pack.status === 0) {
+    const packed = JSON.parse(pack.stdout)[0].files.map((f) => f.path);
+    assert.ok(packed.includes("bin/cli.js"));
+    assert.ok(packed.includes("skills/nebula-security-audit/SKILL.md"));
+    assert.ok(!packed.some((p) => p.startsWith("tests/")), "tests must not be packed");
+    assert.ok(!packed.includes("prd.md"), "prd.md must not be packed");
+    assert.ok(!packed.some((p) => p.startsWith(".github/")), ".github must not be packed");
   }
 });

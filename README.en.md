@@ -4,7 +4,7 @@
 
 # Nebula MCP Suite
 
-**45 curated MCP servers, 8 focused bundles, and 2 agent skills for Google Antigravity — with a zero-dependency CLI installer.**
+**45 curated MCP servers, 8 focused bundles, and 3 agent skills for Google Antigravity — with a zero-dependency CLI installer.**
 
 Install only the MCP servers your project actually needs by name or bundle so RAM usage and your AI context window stay lean.
 
@@ -13,7 +13,7 @@ Install only the MCP servers your project actually needs by name or bundle so RA
 [![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=flat-square)](package.json)
 [![MCP Servers](https://img.shields.io/badge/MCP%20Servers-45-4285F4?style=flat-square)](CATALOG.md)
 [![Curated Bundles](https://img.shields.io/badge/Bundles-8-34A853?style=flat-square)](#curated-bundles)
-[![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#repository-structure)
+[![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-3-FF5A1F?style=flat-square)](#repository-structure)
 [![Node.js >= 20](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen?style=flat-square)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-FBBC05?style=flat-square)](LICENSE)
@@ -30,15 +30,16 @@ Install only the MCP servers your project actually needs by name or bundle so RA
 
 ## Overview
 
-**Nebula MCP Suite** is a curated collection of **45 MCP servers**, **8 bundles**, **2 built-in skills (`/nebula-motion` & `/nebula-image-first-ui`)**, and **31+ Plugins/Skills** used in day-to-day workflows with **Google Antigravity** (also compatible with Claude Code, Cursor, Codex, and other standard MCP clients).
+**Nebula MCP Suite** is a curated collection of **45 MCP servers**, **8 bundles**, **3 built-in skills (`/nebula-motion`, `/nebula-image-first-ui`, & `/nebula-security-audit`)**, and **31+ Plugins/Skills** used in day-to-day workflows with **Google Antigravity** (also compatible with Claude Code, Cursor, Codex, and other standard MCP clients).
 
 What is included:
 
 - **Structured catalog (`CATALOG.md` & `catalog.json`)** — clear descriptions, transport modes, API key requirements, and install commands for every server.
 - **8 Curated Bundles (`bundles.json`)** — ready-to-use packs by workflow (*core coding, UI/Figma design, 3D/WebGL, AI video/documents, motion graphics & Reels/TikTok animation, web debugging, databases, and documentation/knowledge bases*).
-- **2 Bundled Skills:**
+- **3 Bundled Skills:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — ready-to-use motion-craft guidelines for kinetic typography, dynamic word-highlighted captions, bento-grid infographics, and 3D explainer clips without opening After Effects or CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — image-first UI workflow (set direction → generate/lock straight-on target UI image → implement 1:1 with real code → screenshot & fix visual diffs) locally with zero paid MCP dependencies.
+  - `skills/nebula-security-audit/SKILL.md` (`/nebula-security-audit`) — safe security audit workflow: secret & git history scan, dependency/supply-chain review, SAST via `semgrep`, issue triage via `sentry`, MCP config audit, then fix and verify.
 - **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — `init` wizard (pick a bundle or servers per category, optionally install skills), search & environment diagnostics (`doctor`), install/uninstall servers or bundles in `mcp_config.json` (auto `.bak` backups), inspect status & placeholders (`status`), validate data (`validate`), export to Claude/Cursor/VS Code/Codex (`export`), install skills via `install-skill`, plus `--json` output for automation and `NO_COLOR`-friendly terminal colors.
 
 Example workflows once configured:
@@ -57,7 +58,7 @@ A 45-server catalog & 8 bundles built on the reference starter pack foundation, 
 - **Auto-detect & auto-config** — install straight into Antigravity, Claude Code, Claude Desktop, or Cursor; `--client auto` for all at once.
 - **Full lifecycle** — interactive `init` wizard, `update` (preserves API keys), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, docs & skill sync validation, 19 automated tests.
+- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, docs & skill sync validation, 21 automated tests.
 
 See the detailed comparison and ready-to-post copy in **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
 
@@ -343,8 +344,9 @@ nebula-mcp-suite/
 ├─ bin/cli.js                         # Zero-dependency CLI installer (`nebula`)
 ├─ skills/nebula-motion/SKILL.md      # Animated video & motion graphics agent skill
 ├─ skills/nebula-image-first-ui/SKILL.md # Image-first UI workflow skill (free local)
+├─ skills/nebula-security-audit/SKILL.md # Safe security audit workflow skill (secrets, SAST, config)
 ├─ tests/cli.test.js                  # Automated tests using `node:test`
-├─ bundles.json                       # 7 curated MCP bundles by workflow
+├─ bundles.json                       # 8 curated MCP bundles by workflow
 ├─ catalog.json                       # Metadata index for all 45 MCP servers
 ├─ CATALOG.md                         # Full catalog reference
 ├─ mcp_config.example.json            # Clean single-source-of-truth config template
@@ -358,14 +360,15 @@ nebula-mcp-suite/
 
 ## Project Progress
 
-**Current version: `1.3.0` (December 17, 2026)**
+**Current version: `1.3.0` (December 18, 2026)**
 
 - **v1.1.0** ✅ — `init` wizard, `--json` output for report/export commands, separate `validate` semantics, and `NO_COLOR`/`FORCE_COLOR`-friendly terminal output.
 - **v1.2.0** ✅ — `update` (preserves API keys/paths), `diff`, and expanded `export` (`--all`, `--out-dir`, VS Code `--inputs`, Codex TOML).
 - **v1.3.0 — task 3.1** ✅ — `validate` now checks server/category/bundle count sync in `README.md`, `README.en.md`, `CATALOG.md`, CATALOG id parity with `catalog.json`, and `SKILL.md` frontmatter/folder-name validity; `npm run validate` is available.
 - **v1.3.0 — task 3.2** ✅ — catalog expanded to **45 MCP servers** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) and **8 bundles** (+`docs-knowledge`); all entries are secret-free and pass validation.
-- **Next (v1.3.0)** ▶️ — task 3.3 skill quality (optional) and 3.4 release infrastructure: GitHub Actions on Node 20/22/24, `CHANGELOG.md`, `CONTRIBUTING.md`, Issue/PR templates.
-- **Test status:** 19/19 `node --test` tests passing; `npm run validate` passing (6 pass, 0 fail, 1 skip).
+- **v1.3.0 — task 3.3** ✅ — added the `/nebula-security-audit` skill (now **3 bundled skills**) with auto-trigger frontmatter, actionable steps, and clear boundaries; all `SKILL.md` files validate.
+- **v1.3.0 — task 3.4** ✅ — GitHub Actions (Node 20/22/24 + `npm pack --dry-run` check), `CHANGELOG.md`, `CONTRIBUTING.md`, Issue/PR templates, CLI guard for missing flag values (`--config` with no value, etc.), and infrastructure tests.
+- **Test status:** 21/21 `node --test` tests passing; `npm run validate` passing (7 pass, 0 fail, 0 warning).
 
 ## Credits & License
 

@@ -191,6 +191,22 @@ function resolveConfigPath(flags) {
 
 function parseArgs(argv) {
   const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false, withSkills: false };
+  const valueFlags = {
+    "--bundle": "bundle",
+    "-b": "bundle",
+    "--category": "category",
+    "-c": "category",
+    "--config": "config",
+    "--skills-dir": "skillsDir",
+    "--client": "client",
+    "--out": "out",
+    "-o": "out",
+    "--out-dir": "outDir",
+  };
+  const missingValue = (flag) => {
+    logError(`Missing value for ${flag}.`);
+    process.exit(1);
+  };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -204,13 +220,11 @@ function parseArgs(argv) {
     else if (a === "--inputs") flags.inputs = true;
     else if (a === "--apply") flags.apply = true;
     else if (a === "--with-skills") flags.withSkills = true;
-    else if ((a === "--bundle" || a === "-b") && argv[i + 1]) flags.bundle = argv[++i];
-    else if ((a === "--category" || a === "-c") && argv[i + 1]) flags.category = argv[++i];
-    else if (a === "--config" && argv[i + 1]) flags.config = argv[++i];
-    else if (a === "--skills-dir" && argv[i + 1]) flags.skillsDir = argv[++i];
-    else if (a === "--client" && argv[i + 1]) flags.client = argv[++i];
-    else if ((a === "--out" || a === "-o") && argv[i + 1]) flags.out = argv[++i];
-    else if (a === "--out-dir" && argv[i + 1]) flags.outDir = argv[++i];
+    else if (a in valueFlags) {
+      const value = argv[i + 1];
+      if (value === undefined || value.startsWith("--")) missingValue(a);
+      flags[valueFlags[a]] = argv[++i];
+    }
     else if (a === "--help" || a === "-h") flags.help = true;
     else positional.push(a);
   }

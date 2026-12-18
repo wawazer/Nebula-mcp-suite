@@ -4,7 +4,7 @@
 
 # Nebula MCP Suite
 
-**45 MCP server terkurasi, 8 bundle terarah, dan 2 skill agent untuk Google Antigravity — lengkap dengan CLI installer zero-dependency.**
+**45 MCP server terkurasi, 8 bundle terarah, dan 3 skill agent untuk Google Antigravity — lengkap dengan CLI installer zero-dependency.**
 
 Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supaya RAM dan context window AI tetap ringan.
 
@@ -13,7 +13,7 @@ Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supa
 [![Version](https://img.shields.io/badge/version-1.3.0-7C3AED?style=flat-square)](package.json)
 [![MCP Servers](https://img.shields.io/badge/MCP%20Servers-45-4285F4?style=flat-square)](CATALOG.md)
 [![Curated Bundles](https://img.shields.io/badge/Bundles-8-34A853?style=flat-square)](#curated-bundles)
-[![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-2-FF5A1F?style=flat-square)](#struktur-repository)
+[![Bundled Skills](https://img.shields.io/badge/Bundled%20Skills-3-FF5A1F?style=flat-square)](#struktur-repository)
 [![Node.js >= 20](https://img.shields.io/badge/node-%E2%89%A5%2020-brightgreen?style=flat-square)](package.json)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0-blue?style=flat-square)](package.json)
 [![License: MIT](https://img.shields.io/badge/license-MIT-FBBC05?style=flat-square)](LICENSE)
@@ -30,15 +30,16 @@ Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supa
 
 ## Overview
 
-**Nebula MCP Suite** adalah katalog kurasi **45 MCP Server**, **8 Bundles**, **2 Skill bawaan (`/nebula-motion` & `/nebula-image-first-ui`)**, dan **31+ Plugin/Skill** yang dipakai sehari-hari di **Google Antigravity** (kompatibel juga untuk Claude Code, Cursor, Codex, dan MCP client standar lainnya).
+**Nebula MCP Suite** adalah katalog kurasi **45 MCP Server**, **8 Bundles**, **3 Skill bawaan (`/nebula-motion`, `/nebula-image-first-ui`, & `/nebula-security-audit`)**, dan **31+ Plugin/Skill** yang dipakai sehari-hari di **Google Antigravity** (kompatibel juga untuk Claude Code, Cursor, Codex, dan MCP client standar lainnya).
 
 Nebula menyediakan:
 
 - **Katalog terstruktur (`CATALOG.md` & `catalog.json`)** — penjelasan fungsi tiap MCP dalam Bahasa Indonesia biar pemula langsung paham kegunaannya.
 - **8 Curated Bundles (`bundles.json`)** — paket siap pakai per kebutuhan (*ngoding, desain UI/Figma, 3D, konten video, motion graphic viral, debugging web, database, dan dokumentasi/basis pengetahuan*).
-- **2 Skill bawaan:**
+- **3 Skill bawaan:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
+  - `skills/nebula-security-audit/SKILL.md` (`/nebula-security-audit`) — alur audit keamanan aman: scan secret & riwayat git, review dependency/supply-chain, SAST via `semgrep`, triage isu via `sentry`, audit config MCP, lalu perbaiki dan verifikasi.
 - **CLI Installer (`bin/cli.js`, command `nebula`)** — wizard `init` (pilih bundle atau server per kategori, opsi pasang skill), cari & cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), install skill via `install-skill`, plus output `--json` untuk otomasi dan warna terminal ramah `NO_COLOR`.
 
 Contoh alur kerja setelah MCP & Skill terpasang:
@@ -57,7 +58,7 @@ Katalog 45 server & 8 bundle yang dikembangkan dari fondasi starter pack referen
 - **Auto-detect & auto-config** — langsung pasang ke Antigravity, Claude Code, Claude Desktop, atau Cursor; `--client auto` untuk semua sekaligus.
 - **Siklus hidup penuh** — `init` wizard, `update` (preservasi API key), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, validasi sinkronisasi dokumentasi & skill, 19 test otomatis.
+- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, validasi sinkronisasi dokumentasi & skill, 21 test otomatis.
 
 Lihat perbandingan detail dan copy promosi di **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
 
@@ -342,8 +343,9 @@ nebula-mcp-suite/
 ├─ bin/cli.js                         # CLI installer zero-dependency (`nebula`)
 ├─ skills/nebula-motion/SKILL.md      # Skill workflow video animasi & motion graphics
 ├─ skills/nebula-image-first-ui/SKILL.md # Skill workflow image-first UI (gratis lokal)
+├─ skills/nebula-security-audit/SKILL.md # Skill workflow audit keamanan aman (secret, SAST, config)
 ├─ tests/cli.test.js                  # Test otomatis berbasis `node:test`
-├─ bundles.json                       # 7 paket kurasi MCP per kebutuhan
+├─ bundles.json                       # 8 paket kurasi MCP per kebutuhan
 ├─ catalog.json                       # Indeks metadata 45 MCP server
 ├─ CATALOG.md                         # Dokumentasi lengkap seluruh MCP server
 ├─ mcp_config.example.json            # Single source of truth template config bersih
@@ -357,14 +359,15 @@ nebula-mcp-suite/
 
 ## Perkembangan Proyek
 
-**Versi saat ini: `1.3.0` (17 Desember 2026)**
+**Versi saat ini: `1.3.0` (18 Desember 2026)**
 
 - **v1.1.0** ✅ — `init` wizard, output `--json` untuk perintah report/export, pemisahan semantik `validate`, dan output terminal ramah `NO_COLOR`/`FORCE_COLOR`.
 - **v1.2.0** ✅ — `update` (preservasi API key/path), `diff`, dan perluasan `export` (`--all`, `--out-dir`, `--inputs` VS Code, Codex TOML).
 - **v1.3.0 — task 3.1** ✅ — `validate` kini mengecek sinkronisasi jumlah server/kategori/bundle di `README.md`, `README.en.md`, `CATALOG.md`, daftar id CATALOG vs `catalog.json`, serta frontmatter & nama folder `SKILL.md`; tersedia `npm run validate`.
 - **v1.3.0 — task 3.2** ✅ — katalog diperluas menjadi **45 MCP server** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) dan **8 bundle** (+`docs-knowledge`); seluruh entri bebas secret dan lolos validasi.
-- **Berikutnya (v1.3.0)** ▶️ — task 3.3 skill berkualitas (opsional) dan 3.4 infrastruktur rilis: GitHub Actions Node 20/22/24, `CHANGELOG.md`, `CONTRIBUTING.md`, template Issue/PR.
-- **Status pengujian:** 19/19 test `node --test` lulus; `npm run validate` lulus (6 pass, 0 fail, 1 skip).
+- **v1.3.0 — task 3.3** ✅ — skill `/nebula-security-audit` ditambahkan (total **3 skill bawaan**) dengan frontmatter pemicu otomatis, langkah actionable, dan batasan jelas; seluruh `SKILL.md` tervalidasi.
+- **v1.3.0 — task 3.4** ✅ — GitHub Actions (Node 20/22/24 + cek `npm pack --dry-run`), `CHANGELOG.md`, `CONTRIBUTING.md`, template Issue/PR, guard argumen CLI tanpa nilai (`--config` tanpa nilai, dll), dan test infrastruktur.
+- **Status pengujian:** 21/21 test `node --test` lulus; `npm run validate` lulus (7 pass, 0 fail, 0 warning).
 
 ## Kredit & Lisensi
 
