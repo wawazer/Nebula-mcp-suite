@@ -60,8 +60,6 @@ Katalog 45 server & 8 bundle yang dikembangkan dari fondasi starter pack referen
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
 - **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, validasi sinkronisasi dokumentasi & skill, 21 test otomatis.
 
-Lihat perbandingan detail dan copy promosi di **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
-
 ## Quick Start
 
 Butuh **Node.js 20+** (tanpa `npm install`, nol dependency eksternal). CLI **otomatis mendeteksi** config Antigravity, Claude Code, Claude Desktop, dan Cursor — tidak perlu clone maupun memilih path config.

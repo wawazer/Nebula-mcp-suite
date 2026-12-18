@@ -60,8 +60,6 @@ A 45-server catalog & 8 bundles built on the reference starter pack foundation, 
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
 - **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, docs & skill sync validation, 21 automated tests.
 
-See the detailed comparison and ready-to-post copy in **[DIFFERENTIATION.md](./DIFFERENTIATION.md)**.
-
 ## Quick Start
 
 Requires **Node.js 20+** (no `npm install`, zero external dependencies). The CLI **auto-detects** Antigravity, Claude Code, Claude Desktop, and Cursor config files — no clone or manual config path needed.
