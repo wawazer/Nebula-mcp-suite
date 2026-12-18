@@ -1263,6 +1263,13 @@ test("release infrastructure: CI workflow, changelog, contributing, templates, a
   }
 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  const banner = fs.readFileSync(path.join(ROOT, "assets", "banner.svg"), "utf8");
+  const catalogData = JSON.parse(fs.readFileSync(path.join(ROOT, "catalog.json"), "utf8"));
+  const bundlesData = JSON.parse(fs.readFileSync(path.join(ROOT, "bundles.json"), "utf8"));
+  const skillCount = fs.readdirSync(path.join(ROOT, "skills"), { withFileTypes: true }).filter((d) => d.isDirectory()).length;
+  const bannerCounts = `${catalogData.servers.length} MCP SERVERS · ${Object.keys(bundlesData.bundles).length} BUNDLES · ${skillCount} SKILLS`;
+  assert.ok(banner.includes(bannerCounts), `assets/banner.svg should show "${bannerCounts}"`);
+  assert.ok(banner.includes(`${catalogData.servers.length} curated MCP servers, ${Object.keys(bundlesData.bundles).length} bundles, ${skillCount} skills`), "banner desc counts should match repo data");
   for (const entry of pkg.files) {
     if (entry.endsWith("/")) {
       assert.equal(fs.existsSync(path.join(ROOT, entry.slice(0, -1))), true, `${entry} should exist`);
