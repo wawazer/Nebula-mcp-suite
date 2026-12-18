@@ -1282,6 +1282,15 @@ test("release infrastructure: CI workflow, changelog, contributing, templates, a
   assert.ok(!pkg.files.includes("tests/"));
   assert.ok(!pkg.files.includes("prd.md"));
 
+  const gitCheck = spawnSync("git", ["ls-files"], { cwd: ROOT, encoding: "utf8" });
+  if (gitCheck.status === 0) {
+    const tracked = new Set(gitCheck.stdout.split(/\r?\n/));
+    for (const entry of pkg.files) {
+      if (entry.endsWith("/")) continue;
+      assert.ok(tracked.has(entry), `${entry} is listed in package.json files but not tracked by git`);
+    }
+  }
+
   const npmCmd = process.platform === "win32" ? "npm.cmd" : "npm";
   const pack = spawnSync(npmCmd, ["pack", "--dry-run", "--json"], { cwd: ROOT, encoding: "utf8" });
   if (pack.status === 0) {
