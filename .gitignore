@@ -17,5 +17,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-prd*.md
+prd.md
 DIFFERENTIATION.md
+prd-v2.md
