@@ -81,12 +81,26 @@ mewajibkan akun berbayar untuk fungsi dasar, dan bebas secret di template.
   dan headline.
 - Bundle tidak boleh duplikat id dan harus punya `description`.
 
+## Menambah atau Mengubah Perintah CLI
+
+- Tambahkan flag bernilai ke `valueFlags` di `parseArgs` dan dokumentasikan di
+  `cmdHelp` (`bin/cli.js`).
+- Tulis fungsi `cmd<Nama>` lalu daftarkan dispatch-nya di bagian bawah file.
+- Dukung `--json` dengan stdout bersih (hanya JSON valid; error ke `stderr`)
+  dan gunakan `paint()` agar warna menghormati `NO_COLOR`/`FORCE_COLOR`.
+- Jangan menambah dependency runtime; gunakan modul bawaan `node:*`.
+- Jangan pernah mencetak nilai secret dari config/env/header; redaksi pesan
+  error bila perlu.
+- Tambahkan test di `tests/*.test.js` dan dokumentasikan perintah/opsinya di
+  `README.md` serta `README.en.md`.
+
 ## Gaya Kode & Test
 
 - Ikuti gaya `bin/cli.js`: ESM, tanpa dependency eksternal, helper kecil,
   pesan error jelas ke `stderr` (stdout tetap bersih untuk `--json`).
-- Setiap fitur/perbaikan wajib punya test di `tests/cli.test.js` memakai
-  `node:test` dan lulus di Node 20+.
+- Setiap fitur/perbaikan wajib punya test di `tests/*.test.js` (mis.
+  `tests/cli.test.js`, `tests/measure.test.js`) memakai `node:test` dan lulus
+  di Node 20+.
 - Jangan menambah dependency runtime; jika butuh tool eksternal di CLI,
   laporkan lewat `doctor` alih-alih meng-install otomatis.
 - Pastikan `npm test` dan `npm run validate` lulus sebelum membuka PR.

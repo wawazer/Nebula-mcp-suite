@@ -5,6 +5,31 @@ All notable changes to **Nebula MCP Suite** are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **`nebula measure` — Context Budget Manager (PRD v2 task 4.1):** measure
+  tool counts and approximate schema tokens (`± chars/4`) for MCP servers via
+  the MCP handshake (`initialize` → `notifications/initialized` →
+  `tools/list`), supporting stdio and HTTP/SSE transports (including
+  `nextCursor` pagination and `mcp-session-id`). Options: `--bundle <name>`
+  (previews templates when not installed), `--budget <tokens>` (exit code 2
+  when exceeded), `--timeout <ms>` (default 15000), `--json`, and
+  `--config <path>`. Placeholder entries are skipped (`needs-values`), child
+  processes are killed on timeout/exit, output is capped at 5 MB, and error
+  messages are redacted so env/header/query secrets are never printed.
+- **Tests:** 5 new `measure` tests in `tests/measure.test.js` covering stdio
+  pagination + protocol fallback, placeholder skip + bundle preview, HTTP
+  JSON/SSE + session header, timeout/error/redaction, and budget/validation
+  exit codes; total **26 automated tests**.
+
+### Documentation
+
+- Updated `README.md`, `README.en.md`, `CONTRIBUTING.md`, and `SECURITY.md`
+  with the `measure` command reference, examples, JSON envelope, and test
+  count.
+
 ## [1.3.0] - 2026-12-18
 
 ### Added
@@ -74,6 +99,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   (`list`, `search`, `bundles`, `skills`, `install`, `uninstall`,
   `install-skill`, `status`, `validate`, `doctor`, `version`).
 
+[Unreleased]: https://github.com/wawazer/Nebula-mcp-suite/compare/v1.3.0...HEAD
 [1.3.0]: https://github.com/wawazer/Nebula-mcp-suite/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/wawazer/Nebula-mcp-suite/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/wawazer/Nebula-mcp-suite/compare/v1.0.0...v1.1.0
