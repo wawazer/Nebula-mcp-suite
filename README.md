@@ -35,21 +35,21 @@ Pasang hanya MCP yang benar-benar dibutuhkan proyekmu per nama atau bundle, supa
 Nebula menyediakan:
 
 - **Katalog terstruktur (`CATALOG.md` & `catalog.json`)** — penjelasan fungsi tiap MCP dalam Bahasa Indonesia biar pemula langsung paham kegunaannya.
-- **8 Curated Bundles (`bundles.json`)** — paket siap pakai per kebutuhan (*ngoding, desain UI/Figma, 3D, konten video, motion graphic viral, debugging web, database, dan dokumentasi/basis pengetahuan*).
+- **8 Curated Bundles (`bundles.json`)** — paket siap pakai per kebutuhan (_ngoding, desain UI/Figma, 3D, konten video, motion graphic viral, debugging web, database, dan dokumentasi/basis pengetahuan_).
 - **3 Skill bawaan:**
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
-  - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
+  - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI _image-first_ (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
   - `skills/nebula-security-audit/SKILL.md` (`/nebula-security-audit`) — alur audit keamanan aman: scan secret & riwayat git, review dependency/supply-chain, SAST via `semgrep`, triage isu via `sentry`, audit config MCP, lalu perbaiki dan verifikasi.
 - **CLI Installer (`bin/cli.js`, command `nebula`)** — wizard `init` (pilih bundle atau server per kategori, opsi pasang skill), cari & cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), ukur biaya context window tiap server (`measure`), install skill via `install-skill`, plus output `--json` untuk otomasi dan warna terminal ramah `NO_COLOR`.
 
 Contoh alur kerja setelah MCP & Skill terpasang:
 
-- *"Baca desain Figma ini dan ubah ke komponen React + cek kontras warnanya"* → memakai `figma`, `21st`, dan `antislop`
-- *"Bikin UI dashboard dulu dalam bentuk gambar target lalu implementasi 1:1 dan cek screenshot"* → memakai `/nebula-image-first-ui` + `playwright` + `antislop`
-- *"Bikin video animasi motion graphic 9:16 pakai `/nebula-motion` dengan caption dinamis dan infografis bento"* → memakai skill `nebula-motion` + bundle `motion-video` (`ffmpeg-studio`, `lottie-creator`, `mcp-motion`) + `remotion-dev/skills`
-- *"Bikin karakter + klip video dari Google Flow lalu gabung jadi 1 film"* → memakai `flow`
-- *"Cek memory leak dan Lighthouse score halaman lokal ini"* → memakai `chrome-devtools` dan `playwright`
-- *"Eksplorasi skema SQLite lokal lalu commit perubahan ke GitHub"* → memakai `sqlite`, `git`, dan `github`
+- _"Baca desain Figma ini dan ubah ke komponen React + cek kontras warnanya"_ → memakai `figma`, `21st`, dan `antislop`
+- _"Bikin UI dashboard dulu dalam bentuk gambar target lalu implementasi 1:1 dan cek screenshot"_ → memakai `/nebula-image-first-ui` + `playwright` + `antislop`
+- _"Bikin video animasi motion graphic 9:16 pakai `/nebula-motion` dengan caption dinamis dan infografis bento"_ → memakai skill `nebula-motion` + bundle `motion-video` (`ffmpeg-studio`, `lottie-creator`, `mcp-motion`) + `remotion-dev/skills`
+- _"Bikin karakter + klip video dari Google Flow lalu gabung jadi 1 film"_ → memakai `flow`
+- _"Cek memory leak dan Lighthouse score halaman lokal ini"_ → memakai `chrome-devtools` dan `playwright`
+- _"Eksplorasi skema SQLite lokal lalu commit perubahan ke GitHub"_ → memakai `sqlite`, `git`, dan `github`
 
 ## Kenapa Nebula MCP Suite?
 
@@ -134,16 +134,16 @@ Setelah menjalankan `install`:
 
 Bundle berisi 3–7 server pilihan agar kamu langsung produktif tanpa bikin agent keberatan:
 
-| Bundle | Server | Fokus & Isi |
-| --- | :---: | --- |
-| `core-dev` | 7 | Esensial ngoding harian: `git`, `github`, `filesystem`, `context7`, `fetch`, `memory`, `sequential-thinking` |
-| `design-ui` | 5 | Desainer & frontend: `figma`, `cursor-talk-to-figma`, `21st`, `antislop`, `playwright` |
-| `3d-creative` | 3 | Kreator 3D & WebGL: `blender`, `3dsmax`, `threejs` |
-| `content-video` | 5 | Video AI & dokumen: `flow`, `youtube-transcript`, `docx`, `excel`, `fetch` |
-| `motion-video` | 7 | Video animasi & motion graphic tanpa After Effects: `ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright` |
-| `web-debug` | 5 | Testing, audit, & riset web: `playwright`, `chrome-devtools`, `browser-mcp`, `fetch`, `duckduckgo` |
-| `data-db` | 5 | Database & spreadsheet: `sqlite`, `dbhub`, `excel`, `filesystem`, `time` |
-| `docs-knowledge` | 5 | Dokumentasi & basis pengetahuan: `notion`, `markitdown`, `fetch`, `memory`, `context7` |
+| Bundle           | Server | Fokus & Isi                                                                                                                                    |
+| ---------------- | :----: | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core-dev`       |   7    | Esensial ngoding harian: `git`, `github`, `filesystem`, `context7`, `fetch`, `memory`, `sequential-thinking`                                   |
+| `design-ui`      |   5    | Desainer & frontend: `figma`, `cursor-talk-to-figma`, `21st`, `antislop`, `playwright`                                                         |
+| `3d-creative`    |   3    | Kreator 3D & WebGL: `blender`, `3dsmax`, `threejs`                                                                                             |
+| `content-video`  |   5    | Video AI & dokumen: `flow`, `youtube-transcript`, `docx`, `excel`, `fetch`                                                                     |
+| `motion-video`   |   7    | Video animasi & motion graphic tanpa After Effects: `ffmpeg-studio`, `ffmpeg`, `lottie-creator`, `mcp-motion`, `21st`, `threejs`, `playwright` |
+| `web-debug`      |   5    | Testing, audit, & riset web: `playwright`, `chrome-devtools`, `browser-mcp`, `fetch`, `duckduckgo`                                             |
+| `data-db`        |   5    | Database & spreadsheet: `sqlite`, `dbhub`, `excel`, `filesystem`, `time`                                                                       |
+| `docs-knowledge` |   5    | Dokumentasi & basis pengetahuan: `notion`, `markitdown`, `fetch`, `memory`, `context7`                                                         |
 
 ### Motion Graphics & Video Animasi
 
@@ -166,21 +166,21 @@ npx skills add remotion-dev/skills
 #### Contoh Prompt Siap Pakai (Tinggal Copas)
 
 - **Video Reels / TikTok Kinetic Typography & Bento Infographic (`9:16`):**
-  > *"Pakai `/nebula-motion` (atau `bang-motion`), bikin video vertikal `1080x1920` durasi 20 detik membahas 3 tips AI coding: scene pembuka kinetic typography, bento-grid infographic dengan angka animasi, safe-zone caption TikTok, lalu export MP4 `H.264 + yuv420p`."*
+  > _"Pakai `/nebula-motion` (atau `bang-motion`), bikin video vertikal `1080x1920` durasi 20 detik membahas 3 tips AI coding: scene pembuka kinetic typography, bento-grid infographic dengan angka animasi, safe-zone caption TikTok, lalu export MP4 `H.264 + yuv420p`."_
 - **Auto-Caption & Rapikan Klip Video (`ffmpeg-studio` + `ffmpeg`):**
-  > *"Potong bagian diam di `raw.mp4`, format jadi vertikal `9:16` buat TikTok/Reels, kasih auto-caption dinamis per kata, lalu export siap upload."*
+  > _"Potong bagian diam di `raw.mp4`, format jadi vertikal `9:16` buat TikTok/Reels, kasih auto-caption dinamis per kata, lalu export siap upload."_
 - **Figma ke Kode + Cek Aksesibilitas (`figma` + `21st` + `antislop` + `ui-ux-designer`):**
-  > *"Baca frame Figma ini, buat komponen React-nya, pastikan kontras teks lolos WCAG AA, lalu verifikasi tampilannya lewat Playwright."*
+  > _"Baca frame Figma ini, buat komponen React-nya, pastikan kontras teks lolos WCAG AA, lalu verifikasi tampilannya lewat Playwright."_
 
 ### Kategori MCP (`45` Server)
 
-| Kategori | Jumlah | Contoh Server |
-| --- | :---: | --- |
-| `design-ui` — Desain, UI/UX & Frontend | 5 | `21st`, `figma`, `cursor-talk-to-figma`, `figcraft`, `antislop` |
-| `3d-game` — 3D, Animasi & Game | 7 | `blender`, `3dsmax`, `threejs`, `manim`, `mcp-motion`, `lottie-creator`, `lottiefiles` |
-| `content-docs` — Konten, Video & Dokumen | 8 | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel`, `markitdown`, `notion` |
-| `browser-research` — Browser, Scraping & Riset | 10 | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7`, `tavily` |
-| `dev-cloud` — Coding, Database, Cloud & Utilitas | 15 | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker`, `semgrep`, `sentry`, `supabase` |
+| Kategori                                         | Jumlah | Contoh Server                                                                                                                                                           |
+| ------------------------------------------------ | :----: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `design-ui` — Desain, UI/UX & Frontend           |   5    | `21st`, `figma`, `cursor-talk-to-figma`, `figcraft`, `antislop`                                                                                                         |
+| `3d-game` — 3D, Animasi & Game                   |   7    | `blender`, `3dsmax`, `threejs`, `manim`, `mcp-motion`, `lottie-creator`, `lottiefiles`                                                                                  |
+| `content-docs` — Konten, Video & Dokumen         |   8    | `flow`, `ffmpeg-studio`, `ffmpeg`, `youtube-transcript`, `docx`, `excel`, `markitdown`, `notion`                                                                        |
+| `browser-research` — Browser, Scraping & Riset   |   10   | `playwright`, `puppeteer`, `browser-mcp`, `chrome-devtools`, `fetch`, `firecrawl`, `duckduckgo`, `arxiv`, `context7`, `tavily`                                          |
+| `dev-cloud` — Coding, Database, Cloud & Utilitas |   15   | `git`, `github`, `filesystem`, `sqlite`, `dbhub`, `replit`, `cloudflare`, `memory`, `sequential-thinking`, `time`, `omp`, `omp-worker`, `semgrep`, `sentry`, `supabase` |
 
 Lihat tabel lengkap penjelasan & cara install semua 45 server di **[CATALOG.md](./CATALOG.md)**, atau lihat template JSON mentahnya di **[mcp_config.example.json](./mcp_config.example.json)**.
 
@@ -188,25 +188,25 @@ Lihat tabel lengkap penjelasan & cara install semua 45 server di **[CATALOG.md](
 
 Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-suite <command>`):
 
-| Perintah | Fungsi | Opsi |
-| --- | --- | --- |
-| `detect` | Deteksi client & lokasi config MCP yang tersedia (Antigravity/Claude/Cursor) | `--json` |
-| `list` | Tampilkan semua MCP server di katalog | `-c, --category <id>`, `--json` |
-| `search <query>` | Cari MCP berdasarkan nama, fungsi, atau tag | `--json` |
-| `bundles` | Tampilkan semua paket bundle kurasi | `--json` |
-| `skills` | Tampilkan daftar skill bawaan di repo ini | `--json` |
-| `init` | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
-| `install [server...]` | Gabungkan MCP terpilih ke config client (auto-detect; otomatis backup `.bak`) | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
-| `update [server...]` | Sinkronkan entry terpasang dengan template terbaru (preview default; `--apply` menulis dengan backup `.bak`; nilai placeholder terisi dipertahankan kecuali `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>` |
-| `uninstall [server...]` | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`) | `-b, --bundle <name>`, `--dry-run`, `--config <path>` |
-| `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity | `-f, --force`, `--dry-run`, `--skills-dir <path>` |
-| `status` | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle | `--json`, `--config <path>` |
-| `validate` | Validasi sinkronisasi katalog/bundle/example, dokumentasi (README/CATALOG), frontmatter skill, + file config target | `--json`, `--repo-only`, `--config <path>` |
-| `diff` | Bandingkan entry config target vs template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, placeholder kosong) | `--json`, `--config <path>` |
-| `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
-| `measure [server...]` | Ukur jumlah tool + estimasi token skema tiap MCP server via handshake MCP (`initialize` → `tools/list`), dukung stdio & HTTP/SSE; placeholder dilewati | `-b, --bundle <name>`, `--budget <tokens>` (exit 2 bila terlampaui), `--timeout <ms>` (default 15000), `--json`, `--config <path>` |
-| `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--json`, `--config <path>` |
-| `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
+| Perintah                  | Fungsi                                                                                                                                                                 | Opsi                                                                                                                                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `detect`                  | Deteksi client & lokasi config MCP yang tersedia (Antigravity/Claude/Cursor)                                                                                           | `--json`                                                                                                                                                                                  |
+| `list`                    | Tampilkan semua MCP server di katalog                                                                                                                                  | `-c, --category <id>`, `--json`                                                                                                                                                           |
+| `search <query>`          | Cari MCP berdasarkan nama, fungsi, atau tag                                                                                                                            | `--json`                                                                                                                                                                                  |
+| `bundles`                 | Tampilkan semua paket bundle kurasi                                                                                                                                    | `--json`                                                                                                                                                                                  |
+| `skills`                  | Tampilkan daftar skill bawaan di repo ini                                                                                                                              | `--json`                                                                                                                                                                                  |
+| `init`                    | Wizard interaktif: pilih bundle/server per kategori, opsi pasang skill, ringkasan & konfirmasi                                                                         | `--bundle <name>`, `-y, --yes`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>`       |
+| `install [server...]`     | Gabungkan MCP terpilih ke config client (auto-detect; otomatis backup `.bak`)                                                                                          | `-b, --bundle <name>`, `-f, --force`, `--dry-run`, `--with-skills`, `--client <antigravity\|claude-code\|claude-desktop\|claude\|cursor\|auto>`, `--config <path>`, `--skills-dir <path>` |
+| `update [server...]`      | Sinkronkan entry terpasang dengan template terbaru (preview default; `--apply` menulis dengan backup `.bak`; nilai placeholder terisi dipertahankan kecuali `--force`) | `-b, --bundle <name>`, `--all`, `--apply`, `-f, --force`, `--dry-run`, `--json`, `--config <path>`                                                                                        |
+| `uninstall [server...]`   | Hapus MCP terpilih dari `mcp_config.json` (otomatis backup `.bak`)                                                                                                     | `-b, --bundle <name>`, `--dry-run`, `--config <path>`                                                                                                                                     |
+| `install-skill <name...>` | Salin skill dari repo ini ke folder skills Antigravity                                                                                                                 | `-f, --force`, `--dry-run`, `--skills-dir <path>`                                                                                                                                         |
+| `status`                  | Ringkasan server terpasang, placeholder tersisa, entry custom, dan cakupan bundle                                                                                      | `--json`, `--config <path>`                                                                                                                                                               |
+| `validate`                | Validasi sinkronisasi katalog/bundle/example, dokumentasi (README/CATALOG), frontmatter skill, + file config target                                                    | `--json`, `--repo-only`, `--config <path>`                                                                                                                                                |
+| `diff`                    | Bandingkan entry config target vs template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, placeholder kosong)                                   | `--json`, `--config <path>`                                                                                                                                                               |
+| `export`                  | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML)                                                                           | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>`                                             |
+| `measure [server...]`     | Ukur jumlah tool + estimasi token skema tiap MCP server via handshake MCP (`initialize` → `tools/list`), dukung stdio & HTTP/SSE; placeholder dilewati                 | `-b, --bundle <name>`, `--budget <tokens>` (exit 2 bila terlampaui), `--timeout <ms>` (default 15000), `--json`, `--config <path>`                                                        |
+| `doctor`                  | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config                                                                                           | `--json`, `--config <path>`                                                                                                                                                               |
+| `version`                 | Tampilkan versi Nebula MCP Suite                                                                                                                                       | `-v, --version`                                                                                                                                                                           |
 
 ### Contoh Pemakaian
 
@@ -301,31 +301,31 @@ Budget: 20,000 tokens — OK (21% terpakai)
 
 Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stderr, exit code non-zero saat gagal):
 
-| Perintah | Bentuk JSON |
-| --- | --- |
-| `detect` | `{ clients: [{ id, name, configPath, configExists, detected, format }], detected: [id], envOverride, activeTarget, source }` |
-| `list` / `search` | Array objek server dari `catalog.json` (hasil kosong = `[]`) |
-| `bundles` | Objek `{ [namaBundle]: { description, servers } }` |
-| `skills` | Array `{ name, description }` |
-| `status` | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom` |
-| `validate` | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn` |
-| `diff` | Array `[{ id, status, changedFields?, placeholders? }]` — `status`: `unchanged` / `modified` / `missing-in-template` / `missing-in-config` |
-| `update` | `{ configPath, applied, backup, changes: [{ id, changedFields, preserved?, status }], unchanged, notInstalled }` — `status`: `updated` / `would-update` |
-| `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
-| `export` | Envelope `{ client, format, servers, out, content }`; mode `--all`/`--out-dir` mengembalikan array envelope (satu per client) |
-| `measure` | `{ configPath, budget, timeoutMs, totalTools, approxTokens, overBudget, servers: [{ id, transport, source, status, toolCount, schemaChars, approxTokens, tools?, placeholders?, error? }] }` — `status`: `ok` / `needs-values` / `timeout` / `error` |
+| Perintah          | Bentuk JSON                                                                                                                                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `detect`          | `{ clients: [{ id, name, configPath, configExists, detected, format }], detected: [id], envOverride, activeTarget, source }`                                                                                                                         |
+| `list` / `search` | Array objek server dari `catalog.json` (hasil kosong = `[]`)                                                                                                                                                                                         |
+| `bundles`         | Objek `{ [namaBundle]: { description, servers } }`                                                                                                                                                                                                   |
+| `skills`          | Array `{ name, description }`                                                                                                                                                                                                                        |
+| `status`          | `{ configPath, exists, installed: [{ id, status, placeholders }], summary, placeholders, bundles }` — `status`: `ready` / `needs-values` / `custom`                                                                                                  |
+| `validate`        | `{ ok, summary: { pass, fail, skip, warning }, checks: [{ name, status, message }] }` — `status`: `pass` / `fail` / `skip` / `warn`                                                                                                                  |
+| `diff`            | Array `[{ id, status, changedFields?, placeholders? }]` — `status`: `unchanged` / `modified` / `missing-in-template` / `missing-in-config`                                                                                                           |
+| `update`          | `{ configPath, applied, backup, changes: [{ id, changedFields, preserved?, status }], unchanged, notInstalled }` — `status`: `updated` / `would-update`                                                                                              |
+| `doctor`          | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }`                                                                                                                                               |
+| `export`          | Envelope `{ client, format, servers, out, content }`; mode `--all`/`--out-dir` mengembalikan array envelope (satu per client)                                                                                                                        |
+| `measure`         | `{ configPath, budget, timeoutMs, totalTools, approxTokens, overBudget, servers: [{ id, transport, source, status, toolCount, schemaChars, approxTokens, tools?, placeholders?, error? }] }` — `status`: `ok` / `needs-values` / `timeout` / `error` |
 
 ## Lokasi Config MCP
 
-| Client / Scope | Lokasi Default |
-| --- | --- |
-| **Antigravity (Global — default CLI)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`) |
-| **Override lewat ENV** | Set `NEBULA_MCP_CONFIG=/path/ke/mcp_config.json` (prioritas tertinggi di atas auto-detect) |
-| **Claude Desktop** | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` · Linux: `~/.config/Claude/claude_desktop_config.json` |
-| **Claude Code** | User scope: `~/.claude.json` · Project: `.mcp.json` |
-| **Cursor** | Global: `~/.cursor/mcp.json` · Project: `.cursor/mcp.json` |
-| **VS Code** | Workspace: `.vscode/mcp.json` · User: jalankan *MCP: Open User Configuration* dari Command Palette |
-| **Codex** | `~/.codex/config.toml` |
+| Client / Scope                         | Lokasi Default                                                                                                                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Antigravity (Global — default CLI)** | `~/.gemini/config/mcp_config.json` (Windows: `C:\Users\<USER>\.gemini\config\mcp_config.json`)                                                                                           |
+| **Override lewat ENV**                 | Set `NEBULA_MCP_CONFIG=/path/ke/mcp_config.json` (prioritas tertinggi di atas auto-detect)                                                                                               |
+| **Claude Desktop**                     | macOS: `~/Library/Application Support/Claude/claude_desktop_config.json` · Windows: `%APPDATA%\Claude\claude_desktop_config.json` · Linux: `~/.config/Claude/claude_desktop_config.json` |
+| **Claude Code**                        | User scope: `~/.claude.json` · Project: `.mcp.json`                                                                                                                                      |
+| **Cursor**                             | Global: `~/.cursor/mcp.json` · Project: `.cursor/mcp.json`                                                                                                                               |
+| **VS Code**                            | Workspace: `.vscode/mcp.json` · User: jalankan _MCP: Open User Configuration_ dari Command Palette                                                                                       |
+| **Codex**                              | `~/.codex/config.toml`                                                                                                                                                                   |
 
 > **Auto-detect & auto-config:** perintah `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, `measure`, dan `doctor` otomatis memakai config client yang terdeteksi bila `--config` tidak diberikan. Pakai `--client auto` pada `init`/`install` untuk menulis ke semua client yang terdeteksi, atau `--client <nama>` untuk memilih satu client. Nama client: `antigravity`, `claude-code`, `claude-desktop`, `claude` (Claude Code/Desktop terdeteksi), `cursor`.
 
@@ -337,22 +337,22 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 
 Selain MCP server, plugin berikut bisa langsung dicari dan dipasang lewat **Antigravity Marketplace**:
 
-- **Desain & Media:** `canva`, `meshy`, `ui-ux-pro-max`, `unslop`, `antislop`, `taste-skill`, `bang-motion`, `sprite-gen`, `figcraft`, `remotion-dev/skills` *(video animasi via React/Remotion: `npx skills add remotion-dev/skills`)*
+- **Desain & Media:** `canva`, `meshy`, `ui-ux-pro-max`, `unslop`, `antislop`, `taste-skill`, `bang-motion`, `sprite-gen`, `figcraft`, `remotion-dev/skills` _(video animasi via React/Remotion: `npx skills add remotion-dev/skills`)_
 - **Coding & Workflow:** `vibe-coding-workflow`, `ponytail`, `modern-web-guidance-plugin`, `chrome-devtools-plugin`, `flutter`, `android-cli-plugin`, `zapier`
 - **Cloud, Backend & AI:** `vercel-plugin`, `supabase`, `firebase`, `cloudflare`, `cloudflare-security-audit`, `railway`, `gemini-api`, `google-antigravity-sdk`, `data-agent-kit-plugin`, `google_maps_platform`
-- **Riset & Sains *(opsional)*:** `scientific-literature`, `chemistry`, `genomics`, `structural-biology`, `science-overview`
+- **Riset & Sains _(opsional)_:** `scientific-literature`, `chemistry`, `genomics`, `structural-biology`, `science-overview`
 - **Community Skills & Accelerator Plugins:**
-  - `agy-fast` *([INK-Q/agy-fast](https://github.com/INK-Q/agy-fast))* — plugin akselerator lokal Antigravity (MIT) untuk memangkas jumlah turn LLM, latensi, dan kuota token via batch search/outline/edits/checks (`npx -y agy-fast install`)
-  - `uizze/uizze` *([uizze/uizze](https://github.com/uizze/uizze))* — skill UI/UX open-source gratis (`npx skills@latest add uizze/uizze`); server MCP host-nya berbayar, sedangkan skill dan bundled `/nebula-image-first-ui` berjalan gratis secara lokal
-  - `bang-motion` *([bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion))* — motion graphic web/GSAP/Three.js & explainer export MP4
-  - `remotion-dev/skills` *([remotion-dev/skills](https://github.com/remotion-dev/skills))* — skill resmi video animasi React
-  - `@rmyndharis/antigravity-skills` *([rmyndharis/antigravity-skills](https://github.com/rmyndharis/antigravity-skills))* — 307 skill coding, arsitektur, UI/UX, DevOps & database *(ambil seperlunya via CLI karena tidak menyertakan skill video/motion)*:
+  - `agy-fast` _([INK-Q/agy-fast](https://github.com/INK-Q/agy-fast))_ — plugin akselerator lokal Antigravity (MIT) untuk memangkas jumlah turn LLM, latensi, dan kuota token via batch search/outline/edits/checks (`npx -y agy-fast install`)
+  - `uizze/uizze` _([uizze/uizze](https://github.com/uizze/uizze))_ — skill UI/UX open-source gratis (`npx skills@latest add uizze/uizze`); server MCP host-nya berbayar, sedangkan skill dan bundled `/nebula-image-first-ui` berjalan gratis secara lokal
+  - `bang-motion` _([bangtutorial/bang-motion](https://github.com/bangtutorial/bang-motion))_ — motion graphic web/GSAP/Three.js & explainer export MP4
+  - `remotion-dev/skills` _([remotion-dev/skills](https://github.com/remotion-dev/skills))_ — skill resmi video animasi React
+  - `@rmyndharis/antigravity-skills` _([rmyndharis/antigravity-skills](https://github.com/rmyndharis/antigravity-skills))_ — 307 skill coding, arsitektur, UI/UX, DevOps & database _(ambil seperlunya via CLI karena tidak menyertakan skill video/motion)_:
     ```bash
     npx @rmyndharis/antigravity-skills install --bundle core-dev --global
     npx @rmyndharis/antigravity-skills install ui-ux-designer --global
     npx @rmyndharis/antigravity-skills install tailwind-design-system --global
     ```
-  - `prompt-optimizer` *(YannJY02)*, `browser-harness` *([browser-use/browser-harness](https://github.com/browser-use/browser-harness))*
+  - `prompt-optimizer` _(YannJY02)_, `browser-harness` _([browser-use/browser-harness](https://github.com/browser-use/browser-harness))_
 
 ## Struktur Repository
 
@@ -383,7 +383,7 @@ nebula-mcp-suite/
 
 ## Perkembangan Proyek
 
-**Versi saat ini: `1.3.0` (18 Desember 2026)**
+**Versi saat ini: `1.4.0` (22 Desember 2026)**
 
 - **v1.1.0** ✅ — `init` wizard, output `--json` untuk perintah report/export, pemisahan semantik `validate`, dan output terminal ramah `NO_COLOR`/`FORCE_COLOR`.
 - **v1.2.0** ✅ — `update` (preservasi API key/path), `diff`, dan perluasan `export` (`--all`, `--out-dir`, `--inputs` VS Code, Codex TOML).
@@ -399,4 +399,4 @@ nebula-mcp-suite/
 - **Nebula MCP Suite** adalah rebranding dan pengembangan dari proyek MIT **[AdhaRafi/antigravity-mcp-starter-pack](https://github.com/AdhaRafi/antigravity-mcp-starter-pack)**. Copyright notice asli tetap dipertahankan di [`LICENSE`](./LICENSE).
 - Template, dokumentasi, dan CLI di repository ini berlisensi **[MIT](./LICENSE)**.
 - Seluruh MCP server, plugin, dan skill pihak ketiga tetap mengikuti hak cipta dan lisensi pembuat aslinya.
-- *Disclaimer:* Ini adalah proyek komunitas/pribadi, bukan repository resmi Google maupun pihak asal.
+- _Disclaimer:_ Ini adalah proyek komunitas/pribadi, bukan repository resmi Google maupun pihak asal.
