@@ -1751,6 +1751,588 @@ async function cmdInit(flags) {
   }
 }
 
+const MEASURE_MAX_OUTPUT = 5 * 1024 * 1024;
+const MEASURE_MAX_PAGES = 20;
+
+class MeasureTimeoutError extends Error {
+  constructor(timeoutMs) {
+    super(`timed out after ${timeoutMs}ms`);
+    this.name = "MeasureTimeoutError";
+  }
+}
+
+function formatNumber(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function parseMeasureBudget(value) {
+  if (value === null || value === undefined) return null;
+  const raw = String(value);
+  if (!/^\d+$/.test(raw) || Number(raw) <= 0 || !Number.isSafeInteger(Number(raw))) {
+    logError(`Invalid value for --budget: "${raw}". Expected a positive integer (tokens).`);
+    process.exit(1);
+  }
+  return Number(raw);
+}
+
+function parseMeasureTimeout(value) {
+  if (value === null || value === undefined) return 15000;
+  const raw = String(value);
+  const n = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n < 1000 || n > 120000) {
+    logError(`Invalid value for --timeout: "${raw}". Expected an integer between 1000 and 120000 (ms).`);
+    process.exit(1);
+  }
+  return n;
+}
+
+function redactMeasureError(message, entry) {
+  let out = String(message || "unknown error");
+  const secrets = new Set();
+  const add = (value) => {
+    if (typeof value !== "string") return;
+    const trimmed = value.trim();
+    if (trimmed.length >= 3) secrets.add(trimmed);
+    const bearer = trimmed.match(/^Bearer\s+(.+)$/i);
+    if (bearer && bearer[1].trim().length >= 3) secrets.add(bearer[1].trim());
+  };
+  if (entry && typeof entry === "object") {
+    if (entry.env && typeof entry.env === "object" && !Array.isArray(entry.env)) {
+      Object.values(entry.env).forEach(add);
+    }
+    if (entry.headers && typeof entry.headers === "object" && !Array.isArray(entry.headers)) {
+      Object.values(entry.headers).forEach(add);
+    }
+    if (Array.isArray(entry.args)) entry.args.forEach(add);
+    if (typeof entry.url === "string") {
+      try {
+        const url = new URL(entry.url);
+        for (const value of url.searchParams.values()) add(value);
+        if (url.username) add(decodeURIComponent(url.username));
+        if (url.password) add(decodeURIComponent(url.password));
+      } catch {}
+    }
+  }
+  for (const secret of [...secrets].sort((a, b) => b.length - a.length)) {
+    out = out.split(secret).join("[redacted]");
+    const encoded = encodeURIComponent(secret);
+    if (encoded !== secret && encoded.length >= 3) out = out.split(encoded).join("[redacted]");
+  }
+  out = out.replace(/\b(ghp_|github_pat_|sk-|AKIA)[A-Za-z0-9_-]{6,}/g, "$1[redacted]");
+  out = out.replace(/(Authorization\s*[:=]\s*)(Bearer\s+)?\S+/gi, "$1$2[redacted]");
+  return out.slice(0, 300);
+}
+
+function resolveSpawnCommand(command) {
+  if (process.platform !== "win32") return command;
+  const base = path.basename(command).toLowerCase();
+  const map = {
+    npx: "npx.cmd",
+    npm: "npm.cmd",
+    node: "node.exe",
+    python: "python.exe",
+    python3: "python.exe",
+    uvx: "uvx.exe",
+  };
+  if (map[base] && command.toLowerCase() === base) return map[base];
+  return command;
+}
+
+function measureStdioTools(entry, timeoutMs) {
+  const command = resolveSpawnCommand(String(entry.command));
+  const args = Array.isArray(entry.args) ? entry.args.map(String) : [];
+  const env = { ...process.env };
+  for (const [key, value] of Object.entries(entry.env || {})) env[key] = String(value);
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let child = null;
+    let timer = null;
+    let stdoutBuffer = "";
+    let totalStdout = 0;
+    let nextId = 1;
+    const pending = new Map();
+
+    const settle = (fn, value) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      for (const waiter of pending.values()) {
+        try {
+          waiter.reject(new Error("measurement ended"));
+        } catch {}
+      }
+      pending.clear();
+      if (child) {
+        try {
+          child.stdin?.end();
+        } catch {}
+        try {
+          child.stdout?.destroy();
+        } catch {}
+        try {
+          child.stderr?.destroy();
+        } catch {}
+        try {
+          child.kill("SIGTERM");
+        } catch {}
+        const killTimer = setTimeout(() => {
+          try {
+            child.kill("SIGKILL");
+          } catch {}
+        }, 250);
+        killTimer.unref?.();
+        try {
+          child.unref?.();
+        } catch {}
+      }
+      fn(value);
+    };
+    const fail = (err) => settle(reject, err);
+    const succeed = (value) => settle(resolve, value);
+
+    try {
+      child = spawn(command, args, {
+        env,
+        stdio: ["pipe", "pipe", "pipe"],
+        shell: process.platform === "win32" && /\.(cmd|bat)$/i.test(command),
+      });
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    timer = setTimeout(() => fail(new MeasureTimeoutError(timeoutMs)), timeoutMs);
+    child.on("error", (err) => fail(new Error(err?.message || "spawn failed")));
+    child.on("exit", (code, signal) => {
+      if (!settled) {
+        fail(new Error(`server exited before completing (code ${code ?? "null"}${signal ? `, signal ${signal}` : ""})`));
+      }
+    });
+    child.stdin.on("error", () => {});
+
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      if (settled) return;
+      totalStdout += chunk.length;
+      if (totalStdout > MEASURE_MAX_OUTPUT) {
+        fail(new Error("server output exceeded 5 MB limit"));
+        return;
+      }
+      stdoutBuffer += chunk;
+      let idx;
+      while ((idx = stdoutBuffer.indexOf("\n")) !== -1) {
+        const line = stdoutBuffer.slice(0, idx).replace(/\r$/, "").trim();
+        stdoutBuffer = stdoutBuffer.slice(idx + 1);
+        if (!line.startsWith("{")) continue;
+        let msg;
+        try {
+          msg = JSON.parse(line);
+        } catch {
+          continue;
+        }
+        if (msg && msg.id !== undefined && pending.has(msg.id)) {
+          const waiter = pending.get(msg.id);
+          pending.delete(msg.id);
+          waiter.resolve(msg);
+        }
+      }
+    });
+
+    const request = (method, params) =>
+      new Promise((resolveReq, rejectReq) => {
+        if (settled) return rejectReq(new Error("measurement ended"));
+        const id = nextId++;
+        pending.set(id, { resolve: resolveReq, reject: rejectReq });
+        const payload = { jsonrpc: "2.0", id, method };
+        if (params !== undefined) payload.params = params;
+        try {
+          child.stdin.write(JSON.stringify(payload) + "\n");
+        } catch (err) {
+          pending.delete(id);
+          rejectReq(err);
+        }
+      });
+    const notify = (method, params) => {
+      if (settled) return;
+      const payload = { jsonrpc: "2.0", method };
+      if (params !== undefined) payload.params = params;
+      try {
+        child.stdin.write(JSON.stringify(payload) + "\n");
+      } catch {}
+    };
+
+    (async () => {
+      try {
+        const initParams = (protocolVersion) => ({
+          protocolVersion,
+          capabilities: {},
+          clientInfo: { name: "nebula-measure", version: pkg.version },
+        });
+        let init = await request("initialize", initParams("2025-06-18"));
+        if (init?.error) init = await request("initialize", initParams("2025-03-26"));
+        if (init?.error) throw new Error(`initialize failed: ${init.error.message || "error"}`);
+        notify("notifications/initialized");
+
+        const tools = [];
+        const seenCursors = new Set();
+        let cursor = null;
+        for (let page = 0; page < MEASURE_MAX_PAGES; page++) {
+          const res = await request("tools/list", cursor ? { cursor } : {});
+          if (res?.error) throw new Error(`tools/list failed: ${res.error.message || "error"}`);
+          const pageTools = res?.result?.tools;
+          if (Array.isArray(pageTools)) tools.push(...pageTools);
+          const nextCursor = res?.result?.nextCursor;
+          if (!nextCursor || seenCursors.has(nextCursor)) break;
+          seenCursors.add(nextCursor);
+          cursor = nextCursor;
+        }
+        succeed(tools);
+      } catch (err) {
+        fail(err);
+      }
+    })();
+  });
+}
+
+function parseSseMessages(text) {
+  const messages = [];
+  const events = text.replace(/\r\n/g, "\n").split(/\n\n+/);
+  for (const event of events) {
+    const dataLines = event.split("\n").filter((line) => line.startsWith("data:"));
+    if (dataLines.length === 0) continue;
+    const combined = dataLines.map((line) => line.slice(5).trimStart()).join("\n").trim();
+    if (!combined || combined === "[DONE]") continue;
+    try {
+      const parsed = JSON.parse(combined);
+      if (Array.isArray(parsed)) messages.push(...parsed);
+      else messages.push(parsed);
+    } catch {
+      for (const line of dataLines) {
+        const one = line.slice(5).trim();
+        if (!one || one === "[DONE]") continue;
+        try {
+          const parsed = JSON.parse(one);
+          if (Array.isArray(parsed)) messages.push(...parsed);
+          else messages.push(parsed);
+        } catch {}
+      }
+    }
+  }
+  return messages;
+}
+
+function parseMcpHttpResponse(text, contentType, id) {
+  const trimmed = String(text || "").trim();
+  if (!trimmed) return null;
+  if (contentType.includes("text/event-stream") || /^data:/m.test(trimmed)) {
+    const messages = parseSseMessages(trimmed);
+    const match = messages.find((msg) => msg && msg.id === id);
+    if (match) return match;
+    const fallback = messages.find((msg) => msg && (msg.result !== undefined || msg.error !== undefined));
+    if (fallback) return fallback;
+    throw new Error("no JSON-RPC response in SSE stream");
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    throw new Error("invalid JSON response from server");
+  }
+  if (Array.isArray(parsed)) return parsed.find((msg) => msg && msg.id === id) || parsed[0] || null;
+  return parsed;
+}
+
+async function measureHttpTools(entry, timeoutMs) {
+  const deadline = Date.now() + timeoutMs;
+  const baseHeaders = {};
+  for (const [key, value] of Object.entries(entry.headers || {})) baseHeaders[key] = String(value);
+  let sessionId = null;
+  let nextId = 1;
+
+  const isAbortError = (err) => err?.name === "TimeoutError" || err?.name === "AbortError";
+
+  const call = async (method, params, { notification = false } = {}) => {
+    const message = { jsonrpc: "2.0", method };
+    if (!notification) message.id = nextId++;
+    if (params !== undefined) message.params = params;
+
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) throw new MeasureTimeoutError(timeoutMs);
+    const headers = {
+      ...baseHeaders,
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    };
+    if (sessionId) headers["mcp-session-id"] = sessionId;
+
+    let res;
+    try {
+      res = await fetch(entry.url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(message),
+        signal: AbortSignal.timeout(remaining),
+      });
+    } catch (err) {
+      if (isAbortError(err)) throw new MeasureTimeoutError(timeoutMs);
+      throw new Error(`request failed: ${err?.cause?.code || err?.message || "network error"}`);
+    }
+
+    const sessionHeader = res.headers.get("mcp-session-id");
+    if (sessionHeader) sessionId = sessionHeader;
+
+    if (notification) {
+      try {
+        await res.body?.cancel();
+      } catch {}
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return null;
+    }
+
+    let text;
+    try {
+      text = await res.text();
+    } catch (err) {
+      if (isAbortError(err)) throw new MeasureTimeoutError(timeoutMs);
+      throw err;
+    }
+    if (text.length > MEASURE_MAX_OUTPUT) throw new Error("server response exceeded 5 MB limit");
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+
+    if (!res.ok) {
+      try {
+        const parsed = parseMcpHttpResponse(text, contentType, message.id);
+        if (parsed?.error) return parsed;
+      } catch {}
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const parsed = parseMcpHttpResponse(text, contentType, message.id);
+    if (!parsed) throw new Error("empty response from server");
+    return parsed;
+  };
+
+  const initParams = (protocolVersion) => ({
+    protocolVersion,
+    capabilities: {},
+    clientInfo: { name: "nebula-measure", version: pkg.version },
+  });
+  let init = await call("initialize", initParams("2025-06-18"));
+  if (init?.error) init = await call("initialize", initParams("2025-03-26"));
+  if (init?.error) throw new Error(`initialize failed: ${init.error.message || "error"}`);
+  await call("notifications/initialized", undefined, { notification: true });
+
+  const tools = [];
+  const seenCursors = new Set();
+  let cursor = null;
+  for (let page = 0; page < MEASURE_MAX_PAGES; page++) {
+    const res = await call("tools/list", cursor ? { cursor } : {});
+    if (res?.error) throw new Error(`tools/list failed: ${res.error.message || "error"}`);
+    const pageTools = res?.result?.tools;
+    if (Array.isArray(pageTools)) tools.push(...pageTools);
+    const nextCursor = res?.result?.nextCursor;
+    if (!nextCursor || seenCursors.has(nextCursor)) break;
+    seenCursors.add(nextCursor);
+    cursor = nextCursor;
+  }
+  return tools;
+}
+
+async function measureOneServer(id, entry, source, timeoutMs) {
+  const transport = entry && typeof entry.url === "string" ? "http" : "stdio";
+  const base = { id, transport, source };
+  if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+    return {
+      ...base,
+      status: "error",
+      toolCount: null,
+      schemaChars: null,
+      approxTokens: null,
+      error: "invalid server entry",
+    };
+  }
+
+  const placeholders = findPlaceholders(entry);
+  if (placeholders.length > 0) {
+    return {
+      ...base,
+      status: "needs-values",
+      toolCount: null,
+      schemaChars: null,
+      approxTokens: null,
+      placeholders,
+    };
+  }
+
+  try {
+    let tools;
+    if (transport === "http") {
+      tools = await measureHttpTools(entry, timeoutMs);
+    } else {
+      if (typeof entry.command !== "string" || !entry.command.trim()) {
+        throw new Error("missing command or url");
+      }
+      tools = await measureStdioTools(entry, timeoutMs);
+    }
+    const toolsSummary = tools
+      .map((tool) => {
+        const name = tool && typeof tool.name === "string" ? tool.name : "(unnamed)";
+        const approxTokens = Math.ceil(JSON.stringify(tool ?? {}).length / 4);
+        return { name, approxTokens };
+      })
+      .sort((a, b) => b.approxTokens - a.approxTokens || a.name.localeCompare(b.name));
+    const schemaChars = JSON.stringify(tools).length;
+    const approxTokens = toolsSummary.reduce((sum, tool) => sum + tool.approxTokens, 0);
+    return {
+      ...base,
+      status: "ok",
+      toolCount: tools.length,
+      schemaChars,
+      approxTokens,
+      tools: toolsSummary,
+    };
+  } catch (err) {
+    const timedOut = err instanceof MeasureTimeoutError || err?.name === "MeasureTimeoutError";
+    return {
+      ...base,
+      status: timedOut ? "timeout" : "error",
+      toolCount: null,
+      schemaChars: null,
+      approxTokens: null,
+      error: timedOut ? `timed out after ${timeoutMs}ms` : redactMeasureError(err?.message || String(err), entry),
+    };
+  }
+}
+
+async function cmdMeasure(args, flags) {
+  const budget = parseMeasureBudget(flags.budget);
+  const timeoutMs = parseMeasureTimeout(flags.timeout);
+
+  if (flags.bundle && !Object.prototype.hasOwnProperty.call(bundlesData.bundles, flags.bundle)) {
+    logError(`Unknown bundle "${flags.bundle}". Available: ${Object.keys(bundlesData.bundles).join(", ")}`);
+    process.exit(1);
+  }
+
+  const targetPath = resolveConfigPath(flags);
+  if (!fs.existsSync(targetPath)) {
+    logError(`Config not found: ${targetPath}`);
+    process.exit(1);
+  }
+  const { data } = loadConfig(targetPath);
+  const configServers = data.mcpServers || {};
+  const template = exampleConfig.mcpServers || {};
+  const hasEntry = (obj, id) => Object.prototype.hasOwnProperty.call(obj, id);
+  const selected = new Map();
+  const unknown = [];
+
+  const addServer = (id) => {
+    if (selected.has(id)) return;
+    if (hasEntry(configServers, id)) {
+      selected.set(id, { entry: configServers[id], source: "config" });
+    } else if (hasEntry(template, id)) {
+      selected.set(id, { entry: template[id], source: "template" });
+    } else {
+      unknown.push(id);
+    }
+  };
+
+  if (flags.bundle) {
+    for (const id of bundlesData.bundles[flags.bundle].servers) addServer(id);
+  }
+  for (const id of args) addServer(id);
+  if (!flags.bundle && args.length === 0) {
+    for (const id of Object.keys(configServers)) addServer(id);
+  }
+
+  if (unknown.length > 0) {
+    logError(`Unknown server(s): ${[...new Set(unknown)].join(", ")}`);
+    process.exit(1);
+  }
+
+  const ids = [...selected.keys()].sort();
+  const results = await Promise.all(
+    ids.map((id) => {
+      const { entry, source } = selected.get(id);
+      return measureOneServer(id, entry, source, timeoutMs);
+    })
+  );
+
+  const totalTools = results.reduce((sum, r) => sum + (r.status === "ok" ? r.toolCount : 0), 0);
+  const approxTokens = results.reduce((sum, r) => sum + (r.status === "ok" ? r.approxTokens : 0), 0);
+  const overBudget = budget !== null && approxTokens > budget;
+
+  if (flags.json) {
+    const report = {
+      configPath: targetPath,
+      budget,
+      timeoutMs,
+      totalTools,
+      approxTokens,
+      overBudget,
+      servers: results,
+    };
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    if (overBudget) process.exitCode = 2;
+    return;
+  }
+
+  console.log(`Measuring ${results.length} server(s) from ${targetPath} (timeout ${timeoutMs}ms)...`);
+  console.log("");
+  const idWidth = Math.max(6, ...results.map((r) => r.id.length));
+  console.log(
+    `  ${"Server".padEnd(idWidth)} ${"Transport".padEnd(9)} ${"Tools".padStart(5)}  ${"Approx tokens".padStart(13)}  Status`
+  );
+  for (const r of results) {
+    const ok = r.status === "ok";
+    const toolsCell = ok ? String(r.toolCount) : "-";
+    const tokensCell = ok ? formatNumber(r.approxTokens) : "-";
+    const statusColor =
+      r.status === "ok" ? COLOR.green : r.status === "needs-values" ? COLOR.yellow : COLOR.red;
+    console.log(
+      `  ${r.id.padEnd(idWidth)} ${r.transport.padEnd(9)} ${toolsCell.padStart(5)}  ${tokensCell.padStart(13)}  ${paint(r.status, statusColor)}`
+    );
+  }
+  console.log("");
+  console.log(`Total: ${totalTools} tools · ~${formatNumber(approxTokens)} tokens (estimasi ±, chars/4)`);
+
+  const topTools = results
+    .filter((r) => r.status === "ok")
+    .flatMap((r) => r.tools)
+    .sort((a, b) => b.approxTokens - a.approxTokens || a.name.localeCompare(b.name))
+    .slice(0, 5);
+  if (topTools.length > 0) {
+    console.log(`Top tools: ${topTools.map((t) => `${t.name} (~${formatNumber(t.approxTokens)})`).join(", ")}`);
+  }
+
+  const nonOk = results.filter((r) => r.status !== "ok");
+  if (nonOk.length > 0) {
+    console.log("");
+    for (const r of nonOk) {
+      if (r.status === "needs-values") {
+        console.log(`  ${r.id}: needs values ${r.placeholders.join(", ")}`);
+      } else {
+        console.log(`  ${r.id}: ${r.status}${r.error ? ` (${r.error})` : ""}`);
+      }
+    }
+  }
+
+  if (budget !== null) {
+    const pct = approxTokens === 0 ? 0 : Math.round((approxTokens / budget) * 100);
+    if (!overBudget) {
+      console.log(`Budget: ${formatNumber(budget)} tokens — ${paint("OK", COLOR.green)} (${pct}% terpakai)`);
+    } else {
+      console.log(
+        paint(
+          `Budget: ${formatNumber(budget)} tokens — EXCEEDED by ~${formatNumber(approxTokens - budget)} tokens (${pct}%)`,
+          COLOR.red
+        )
+      );
+      console.log("Saran: pertimbangkan uninstall server termahal atau ganti ke bundle yang lebih ringan.");
+    }
+  }
+  if (overBudget) process.exitCode = 2;
+}
+
 function cmdDoctor(flags) {
   const targetPath = resolveConfigPath(flags);
   const tools = {};
@@ -1803,6 +2385,7 @@ else if (cmd === "status" || cmd === "audit") cmdStatus(flags);
 else if (cmd === "validate") cmdValidate(flags);
 else if (cmd === "diff") cmdDiff(flags);
 else if (cmd === "export") cmdExport(flags);
+else if (cmd === "measure") await cmdMeasure(args, flags);
 else if (cmd === "doctor") cmdDoctor(flags);
 else {
   logError(`Unknown command: ${cmd}`);
