@@ -40,7 +40,7 @@ Nebula menyediakan:
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — panduan workflow & aturan motion craft untuk bikin video animasi, kinetic typography, caption dinamis per kata, dan infografis bento-grid langsung dari AI agent tanpa After Effects/CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — pola workflow UI *image-first* (tentukan arah visual → generate/kunci gambar UI → implementasi kode nyata 1:1 → screenshot & perbaiki selisih visual) secara gratis tanpa MCP berbayar.
   - `skills/nebula-security-audit/SKILL.md` (`/nebula-security-audit`) — alur audit keamanan aman: scan secret & riwayat git, review dependency/supply-chain, SAST via `semgrep`, triage isu via `sentry`, audit config MCP, lalu perbaiki dan verifikasi.
-- **CLI Installer (`bin/cli.js`, command `nebula`)** — wizard `init` (pilih bundle atau server per kategori, opsi pasang skill), cari & cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), install skill via `install-skill`, plus output `--json` untuk otomasi dan warna terminal ramah `NO_COLOR`.
+- **CLI Installer (`bin/cli.js`, command `nebula`)** — wizard `init` (pilih bundle atau server per kategori, opsi pasang skill), cari & cek lingkungan (`doctor`), install/hapus MCP per nama/bundle di `mcp_config.json` (backup otomatis `.bak`), cek status & placeholder (`status`), validasi data (`validate`), ekspor ke Claude/Cursor/VS Code/Codex (`export`), ukur biaya context window tiap server (`measure`), install skill via `install-skill`, plus output `--json` untuk otomasi dan warna terminal ramah `NO_COLOR`.
 
 Contoh alur kerja setelah MCP & Skill terpasang:
 
@@ -58,7 +58,8 @@ Katalog 45 server & 8 bundle yang dikembangkan dari fondasi starter pack referen
 - **Auto-detect & auto-config** — langsung pasang ke Antigravity, Claude Code, Claude Desktop, atau Cursor; `--client auto` untuk semua sekaligus.
 - **Siklus hidup penuh** — `init` wizard, `update` (preservasi API key), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, validasi sinkronisasi dokumentasi & skill, 21 test otomatis.
+- **Hemat context window** — `measure` mengukur jumlah tool + estimasi token skema tiap MCP server (stdio & HTTP/SSE) sebelum/sesudah dipasang, dengan guard `--budget`.
+- **Siap otomasi & aman** — `--json`, backup `.bak`, guard JSON rusak/symlink, validasi sinkronisasi dokumentasi & skill, 26 test otomatis.
 
 ## Quick Start
 
@@ -203,6 +204,7 @@ Jalankan lewat `node bin/cli.js <command>` (atau `npx github:wawazer/Nebula-mcp-
 | `validate` | Validasi sinkronisasi katalog/bundle/example, dokumentasi (README/CATALOG), frontmatter skill, + file config target | `--json`, `--repo-only`, `--config <path>` |
 | `diff` | Bandingkan entry config target vs template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, placeholder kosong) | `--json`, `--config <path>` |
 | `export` | Ekspor config ke format Claude/Cursor (`mcpServers`), VS Code (`servers`), atau Codex (TOML) | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
+| `measure [server...]` | Ukur jumlah tool + estimasi token skema tiap MCP server via handshake MCP (`initialize` → `tools/list`), dukung stdio & HTTP/SSE; placeholder dilewati | `-b, --bundle <name>`, `--budget <tokens>` (exit 2 bila terlampaui), `--timeout <ms>` (default 15000), `--json`, `--config <path>` |
 | `doctor` | Cek versi `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, dan status config | `--json`, `--config <path>` |
 | `version` | Tampilkan versi Nebula MCP Suite | `-v, --version` |
 
@@ -267,11 +269,33 @@ node bin/cli.js export --client vscode --inputs --out ./.vscode/mcp.json
 # Hapus server atau bundle yang tidak dipakai (backup `.bak` tetap dibuat)
 node bin/cli.js uninstall playwright
 node bin/cli.js uninstall --bundle motion-video --dry-run
+
+# Ukur biaya context window server terpasang / preview bundle / batas budget
+node bin/cli.js measure
+node bin/cli.js measure --bundle core-dev
+node bin/cli.js measure figma github --json --budget 20000
 ```
 
 > **Perilaku aman:** Secara default `install` **melewati (skip)** server yang sudah ada di `mcp_config.json` agar API key kamu tidak ketimpa. Pakai `--force` hanya jika ingin menimpa entry tertentu.
 
 > **Warna terminal:** Status `PASS/FAIL/SKIP/WARN`, `ready/needs values/custom`, dan pesan error otomatis berwarna saat stdout berupa TTY. Set `NO_COLOR=1` untuk mematikan warna, atau `FORCE_COLOR=1` untuk memaksa warna pada output non-TTY. Mode `--json` selalu mengeluarkan JSON bersih tanpa kode warna.
+
+### Context Budget (`nebula measure`)
+
+`nebula measure` menjalankan handshake MCP (`initialize` → `notifications/initialized` → `tools/list`, termasuk pagination `nextCursor`) ke tiap server terpilih, mendukung **stdio** dan **HTTP/SSE** (`mcp-session-id`), lalu melaporkan jumlah tool dan estimasi token skema (`± chars/4`). Server dengan placeholder `<UPPER_SNAKE>` tidak dijalankan (`needs-values`). `--bundle` memakai entry config bila terpasang atau template untuk preview. `--budget` membuat exit code **2** bila total estimasi melebihi budget. Tidak ada secret yang dicetak; proses anak selalu di-kill saat timeout.
+
+```text
+Measuring 2 server(s) from ~/.gemini/config/mcp_config.json (timeout 15000ms)...
+
+  Server     Transport  Tools  Approx tokens  Status
+  github     stdio      18     4,120          ok
+  figma      stdio      -      -              needs-values
+
+Total: 18 tools · ~4,120 tokens (estimasi ±, chars/4)
+Top tools: github_create_issue (~320), github_list_pull_requests (~280), ...
+  figma: needs values <YOUR_FIGMA_API_KEY>
+Budget: 20,000 tokens — OK (21% terpakai)
+```
 
 ### Mode `--json`
 
@@ -289,6 +313,7 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 | `update` | `{ configPath, applied, backup, changes: [{ id, changedFields, preserved?, status }], unchanged, notInstalled }` — `status`: `updated` / `would-update` |
 | `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
 | `export` | Envelope `{ client, format, servers, out, content }`; mode `--all`/`--out-dir` mengembalikan array envelope (satu per client) |
+| `measure` | `{ configPath, budget, timeoutMs, totalTools, approxTokens, overBudget, servers: [{ id, transport, source, status, toolCount, schemaChars, approxTokens, tools?, placeholders?, error? }] }` — `status`: `ok` / `needs-values` / `timeout` / `error` |
 
 ## Lokasi Config MCP
 
@@ -302,7 +327,7 @@ Semua perintah report mendukung `--json` (stdout hanya JSON valid, error ke stde
 | **VS Code** | Workspace: `.vscode/mcp.json` · User: jalankan *MCP: Open User Configuration* dari Command Palette |
 | **Codex** | `~/.codex/config.toml` |
 
-> **Auto-detect & auto-config:** perintah `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, dan `doctor` otomatis memakai config client yang terdeteksi bila `--config` tidak diberikan. Pakai `--client auto` pada `init`/`install` untuk menulis ke semua client yang terdeteksi, atau `--client <nama>` untuk memilih satu client. Nama client: `antigravity`, `claude-code`, `claude-desktop`, `claude` (Claude Code/Desktop terdeteksi), `cursor`.
+> **Auto-detect & auto-config:** perintah `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, `measure`, dan `doctor` otomatis memakai config client yang terdeteksi bila `--config` tidak diberikan. Pakai `--client auto` pada `init`/`install` untuk menulis ke semua client yang terdeteksi, atau `--client <nama>` untuk memilih satu client. Nama client: `antigravity`, `claude-code`, `claude-desktop`, `claude` (Claude Code/Desktop terdeteksi), `cursor`.
 
 > Ekspor multi-client `node bin/cli.js export --all --out-dir <dir>` menulis nama file tetap: `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`. Ekspor menolak menimpa symlink atau menulis di luar direktori output. Untuk Claude/Cursor, file berisi `mcpServers` (Claude Desktop/Codex bisa langsung memakai isinya; untuk Claude Code/Cursor salin/merge entry sesuai lokasi di atas).
 
@@ -342,7 +367,8 @@ nebula-mcp-suite/
 ├─ skills/nebula-motion/SKILL.md      # Skill workflow video animasi & motion graphics
 ├─ skills/nebula-image-first-ui/SKILL.md # Skill workflow image-first UI (gratis lokal)
 ├─ skills/nebula-security-audit/SKILL.md # Skill workflow audit keamanan aman (secret, SAST, config)
-├─ tests/cli.test.js                  # Test otomatis berbasis `node:test`
+├─ tests/cli.test.js                  # Test otomatis CLI berbasis `node:test`
+├─ tests/measure.test.js              # Test otomatis `nebula measure` (stdio/HTTP/SSE/budget)
 ├─ bundles.json                       # 8 paket kurasi MCP per kebutuhan
 ├─ catalog.json                       # Indeks metadata 45 MCP server
 ├─ CATALOG.md                         # Dokumentasi lengkap seluruh MCP server
@@ -365,7 +391,8 @@ nebula-mcp-suite/
 - **v1.3.0 — task 3.2** ✅ — katalog diperluas menjadi **45 MCP server** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) dan **8 bundle** (+`docs-knowledge`); seluruh entri bebas secret dan lolos validasi.
 - **v1.3.0 — task 3.3** ✅ — skill `/nebula-security-audit` ditambahkan (total **3 skill bawaan**) dengan frontmatter pemicu otomatis, langkah actionable, dan batasan jelas; seluruh `SKILL.md` tervalidasi.
 - **v1.3.0 — task 3.4** ✅ — GitHub Actions (Node 20/22/24 + cek `npm pack --dry-run`), `CHANGELOG.md`, `CONTRIBUTING.md`, template Issue/PR, guard argumen CLI tanpa nilai (`--config` tanpa nilai, dll), dan test infrastruktur.
-- **Status pengujian:** 21/21 test `node --test` lulus; `npm run validate` lulus (6 pass, 0 fail, 1 skip).
+- **v1.4.0 — task 4.1** ✅ — `nebula measure` (Context Budget Manager): ukur jumlah tool + estimasi token skema via stdio & HTTP/SSE, pagination, placeholder guard, `--bundle`/`--budget`/`--timeout`/`--json`, redaksi secret, timeout + kill proses anak.
+- **Status pengujian:** 26/26 test `node --test` lulus; `npm run validate` lulus (6 pass, 0 fail, 1 skip).
 
 ## Kredit & Lisensi
 

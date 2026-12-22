@@ -40,7 +40,7 @@ What is included:
   - `skills/nebula-motion/SKILL.md` (`/nebula-motion`) — ready-to-use motion-craft guidelines for kinetic typography, dynamic word-highlighted captions, bento-grid infographics, and 3D explainer clips without opening After Effects or CapCut.
   - `skills/nebula-image-first-ui/SKILL.md` (`/nebula-image-first-ui`) — image-first UI workflow (set direction → generate/lock straight-on target UI image → implement 1:1 with real code → screenshot & fix visual diffs) locally with zero paid MCP dependencies.
   - `skills/nebula-security-audit/SKILL.md` (`/nebula-security-audit`) — safe security audit workflow: secret & git history scan, dependency/supply-chain review, SAST via `semgrep`, issue triage via `sentry`, MCP config audit, then fix and verify.
-- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — `init` wizard (pick a bundle or servers per category, optionally install skills), search & environment diagnostics (`doctor`), install/uninstall servers or bundles in `mcp_config.json` (auto `.bak` backups), inspect status & placeholders (`status`), validate data (`validate`), export to Claude/Cursor/VS Code/Codex (`export`), install skills via `install-skill`, plus `--json` output for automation and `NO_COLOR`-friendly terminal colors.
+- **Zero-Dependency CLI (`bin/cli.js`, command `nebula`)** — `init` wizard (pick a bundle or servers per category, optionally install skills), search & environment diagnostics (`doctor`), install/uninstall servers or bundles in `mcp_config.json` (auto `.bak` backups), inspect status & placeholders (`status`), validate data (`validate`), export to Claude/Cursor/VS Code/Codex (`export`), measure each server's context-window cost (`measure`), install skills via `install-skill`, plus `--json` output for automation and `NO_COLOR`-friendly terminal colors.
 
 Example workflows once configured:
 
@@ -58,7 +58,8 @@ A 45-server catalog & 8 bundles built on the reference starter pack foundation, 
 - **Auto-detect & auto-config** — install straight into Antigravity, Claude Code, Claude Desktop, or Cursor; `--client auto` for all at once.
 - **Full lifecycle** — interactive `init` wizard, `update` (preserves API keys), `uninstall`, `status`, `diff`, `validate`.
 - **Multi-client export** — Claude, Cursor, VS Code (`--inputs`), Codex (TOML).
-- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, docs & skill sync validation, 21 automated tests.
+- **Context-window friendly** — `measure` reports tool counts + approximate schema token cost per MCP server (stdio & HTTP/SSE) before or after installing, with a `--budget` guard.
+- **Automation-ready & safe** — `--json`, `.bak` backups, corrupt JSON/symlink guards, docs & skill sync validation, 26 automated tests.
 
 ## Quick Start
 
@@ -204,6 +205,7 @@ Run via `node bin/cli.js <command>` (or `npx github:wawazer/Nebula-mcp-suite <co
 | `validate` | Validate catalog/bundle/example sync, docs (README/CATALOG), skill frontmatter, plus the target config file | `--json`, `--repo-only`, `--config <path>` |
 | `diff` | Compare target config entries against the template (`unchanged`, `modified`, `missing-in-template`, `missing-in-config`, unfilled placeholders) | `--json`, `--config <path>` |
 | `export` | Export the config to Claude/Cursor (`mcpServers`), VS Code (`servers`), or Codex (TOML) format | `--client <claude\|cursor\|vscode\|codex>`, `--all`, `--out-dir <dir>`, `--inputs` (VS Code), `--json`, `--config <path>`, `-o, --out <path>` |
+| `measure [server...]` | Measure tool count + approximate schema tokens for each MCP server via MCP handshake (`initialize` → `tools/list`), supporting stdio & HTTP/SSE; placeholders are skipped | `-b, --bundle <name>`, `--budget <tokens>` (exit 2 when exceeded), `--timeout <ms>` (default 15000), `--json`, `--config <path>` |
 | `doctor` | Check `node`, `npx`, `python`, `uvx`, `git`, `ffmpeg`, and target config status | `--json`, `--config <path>` |
 | `version` | Print the Nebula MCP Suite version | `-v, --version` |
 
@@ -268,11 +270,33 @@ node bin/cli.js export --client vscode --inputs --out ./.vscode/mcp.json
 # Remove servers or a bundle you no longer use (still creates a `.bak` backup)
 node bin/cli.js uninstall playwright
 node bin/cli.js uninstall --bundle motion-video --dry-run
+
+# Measure context-window cost of installed servers / preview a bundle / enforce a budget
+node bin/cli.js measure
+node bin/cli.js measure --bundle core-dev
+node bin/cli.js measure figma github --json --budget 20000
 ```
 
 > **Safe by default:** `install` **skips** servers already present in your `mcp_config.json` so existing API keys are never overwritten. Pass `--force` only when you intentionally want to replace an entry.
 
 > **Terminal colors:** `PASS/FAIL/SKIP/WARN`, `ready/needs values/custom`, and error messages are colored when stdout is a TTY. Set `NO_COLOR=1` to disable colors, or `FORCE_COLOR=1` to force colors on non-TTY output. `--json` mode always emits clean JSON without color codes.
+
+### Context Budget (`nebula measure`)
+
+`nebula measure` runs an MCP handshake (`initialize` → `notifications/initialized` → `tools/list`, including `nextCursor` pagination) against each selected server, supports **stdio** and **HTTP/SSE** (`mcp-session-id`), and reports tool counts plus approximate schema tokens (`± chars/4`). Entries with `<UPPER_SNAKE>` placeholders are not executed (`needs-values`). `--bundle` uses the config entry when installed or the template for a preview. `--budget` exits with code **2** when the total estimate exceeds the budget. Secrets are never printed; child processes are always killed on timeout.
+
+```text
+Measuring 2 server(s) from ~/.gemini/config/mcp_config.json (timeout 15000ms)...
+
+  Server     Transport  Tools  Approx tokens  Status
+  github     stdio      18     4,120          ok
+  figma      stdio      -      -              needs-values
+
+Total: 18 tools · ~4,120 tokens (estimated ±, chars/4)
+Top tools: github_create_issue (~320), github_list_pull_requests (~280), ...
+  figma: needs values <YOUR_FIGMA_API_KEY>
+Budget: 20,000 tokens — OK (21% used)
+```
 
 ### `--json` Mode
 
@@ -290,6 +314,7 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 | `update` | `{ configPath, applied, backup, changes: [{ id, changedFields, preserved?, status }], unchanged, notInstalled }` — `status`: `updated` / `would-update` |
 | `doctor` | `{ product, version, catalogServers, curatedBundles, bundledSkills, configPath, configExists, tools }` |
 | `export` | Envelope `{ client, format, servers, out, content }`; `--all`/`--out-dir` mode returns an array of envelopes (one per client) |
+| `measure` | `{ configPath, budget, timeoutMs, totalTools, approxTokens, overBudget, servers: [{ id, transport, source, status, toolCount, schemaChars, approxTokens, tools?, placeholders?, error? }] }` — `status`: `ok` / `needs-values` / `timeout` / `error` |
 
 ## MCP Config Locations
 
@@ -303,7 +328,7 @@ All report commands support `--json` (stdout is valid JSON only, errors go to st
 | **VS Code** | Workspace: `.vscode/mcp.json` · User: run *MCP: Open User Configuration* from the Command Palette |
 | **Codex** | `~/.codex/config.toml` |
 
-> **Auto-detect & auto-config:** `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, and `doctor` automatically use the detected client config when `--config` is omitted. Use `--client auto` on `init`/`install` to write to every detected client, or `--client <name>` for one client. Client names: `antigravity`, `claude-code`, `claude-desktop`, `claude` (detected Claude Code/Desktop), `cursor`.
+> **Auto-detect & auto-config:** `init`, `install`, `status`, `diff`, `validate`, `update`, `uninstall`, `export`, `measure`, and `doctor` automatically use the detected client config when `--config` is omitted. Use `--client auto` on `init`/`install` to write to every detected client, or `--client <name>` for one client. Client names: `antigravity`, `claude-code`, `claude-desktop`, `claude` (detected Claude Code/Desktop), `cursor`.
 
 > Multi-client export `node bin/cli.js export --all --out-dir <dir>` writes fixed filenames: `claude.json`, `cursor.json`, `vscode.json`, `codex.toml`. Export refuses to overwrite symlinks or write outside the output directory. Claude/Cursor files contain `mcpServers` (Claude Desktop/Codex contents are ready to use; for Claude Code/Cursor merge the entries into the paths above).
 
@@ -343,7 +368,8 @@ nebula-mcp-suite/
 ├─ skills/nebula-motion/SKILL.md      # Animated video & motion graphics agent skill
 ├─ skills/nebula-image-first-ui/SKILL.md # Image-first UI workflow skill (free local)
 ├─ skills/nebula-security-audit/SKILL.md # Safe security audit workflow skill (secrets, SAST, config)
-├─ tests/cli.test.js                  # Automated tests using `node:test`
+├─ tests/cli.test.js                  # Automated CLI tests using `node:test`
+├─ tests/measure.test.js              # Automated `nebula measure` tests (stdio/HTTP/SSE/budget)
 ├─ bundles.json                       # 8 curated MCP bundles by workflow
 ├─ catalog.json                       # Metadata index for all 45 MCP servers
 ├─ CATALOG.md                         # Full catalog reference
@@ -366,7 +392,8 @@ nebula-mcp-suite/
 - **v1.3.0 — task 3.2** ✅ — catalog expanded to **45 MCP servers** (+`markitdown`, `notion`, `tavily`, `semgrep`, `sentry`, `supabase`) and **8 bundles** (+`docs-knowledge`); all entries are secret-free and pass validation.
 - **v1.3.0 — task 3.3** ✅ — added the `/nebula-security-audit` skill (now **3 bundled skills**) with auto-trigger frontmatter, actionable steps, and clear boundaries; all `SKILL.md` files validate.
 - **v1.3.0 — task 3.4** ✅ — GitHub Actions (Node 20/22/24 + `npm pack --dry-run` check), `CHANGELOG.md`, `CONTRIBUTING.md`, Issue/PR templates, CLI guard for missing flag values (`--config` with no value, etc.), and infrastructure tests.
-- **Test status:** 21/21 `node --test` tests passing; `npm run validate` passing (6 pass, 0 fail, 1 skip).
+- **v1.4.0 — task 4.1** ✅ — `nebula measure` (Context Budget Manager): tool counts + approximate schema tokens via stdio & HTTP/SSE, pagination, placeholder guard, `--bundle`/`--budget`/`--timeout`/`--json`, secret redaction, timeout + child process cleanup.
+- **Test status:** 26/26 `node --test` tests passing; `npm run validate` passing (6 pass, 0 fail, 1 skip).
 
 ## Credits & License
 
