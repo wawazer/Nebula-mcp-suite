@@ -3,7 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline/promises";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -190,7 +190,7 @@ function resolveConfigPath(flags) {
 }
 
 function parseArgs(argv) {
-  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false, withSkills: false };
+  const flags = { force: false, dryRun: false, bundle: null, category: null, config: null, skillsDir: null, client: null, out: null, outDir: null, all: false, inputs: false, apply: false, version: false, help: false, repoOnly: false, yes: false, json: false, withSkills: false, budget: null, timeout: null };
   const valueFlags = {
     "--bundle": "bundle",
     "-b": "bundle",
@@ -202,6 +202,8 @@ function parseArgs(argv) {
     "--out": "out",
     "-o": "out",
     "--out-dir": "outDir",
+    "--budget": "budget",
+    "--timeout": "timeout",
   };
   const missingValue = (flag) => {
     logError(`Missing value for ${flag}.`);
@@ -257,6 +259,7 @@ Usage:
   nebula diff [--json] [--config <path>]
   nebula export --client <claude|cursor|vscode|codex> [--json] [--config <path>] [--out <path> | --out-dir <dir>] [--inputs]
   nebula export --all --out-dir <dir> [--json] [--config <path>] [--inputs]
+  nebula measure [server...] [--bundle <name>] [--budget <tokens>] [--timeout <ms>] [--json] [--config <path>]
   nebula doctor [--json] [--config <path>]
   nebula version
 
